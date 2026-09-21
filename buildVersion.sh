@@ -18,6 +18,11 @@ mvn versions:set -DnewVersion=${NEWMVNVERSION}
 
 git add pom.xml **/pom.xml
 git commit -m "Version $NEWMVNVERSION"
+
+TAGNAME=${NEWMVNVERSION}
+echo "creating tag"
+git tag ${TAGNAME}
+
 git push
 
 # building test version
