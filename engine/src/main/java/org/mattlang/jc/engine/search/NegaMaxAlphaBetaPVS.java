@@ -2,8 +2,7 @@ package org.mattlang.jc.engine.search;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.mattlang.jc.AppConfiguration;
-import org.mattlang.jc.BuildConstants;
+import org.mattlang.jc.*;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.engine.MoveCursor;
 import org.mattlang.jc.engine.MoveList;
@@ -38,7 +37,7 @@ import static org.mattlang.jc.moves.MoveToStringConverter.toLongAlgebraic;
  * Negamax with Alpha Beta Pruning. Supports PVS Search which could be optional activated.
  * Supports TT Cache
  */
-public final class NegaMaxAlphaBetaPVS {
+public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
     private static final Logger LOGGER = Logger.getLogger(NegaMaxAlphaBetaPVS.class.getSimpleName());
 
@@ -49,6 +48,8 @@ public final class NegaMaxAlphaBetaPVS {
     private static final int MAX_PLY_NEGAMAXDEPTH = MAX_PLY_INDEX - 2;
 
     private static final int[] RAZORING_MARGIN = {0, 240, 280, 300};
+
+    public static final int SCORE_NONE = -100000;
 
     public static final int ALPHA_START = -1000000000;
     public static final int BETA_START = +1000000000;
@@ -64,6 +65,22 @@ public final class NegaMaxAlphaBetaPVS {
     private static final int MAX_QUIESCENCE_TT_PLY = 64;
 
     public static final int TT_RESEARCH_MARGIN = 141;
+
+
+//    @UciConfigParam
+//    private int improvingFutilityMarginOffset = 0;//60;
+//    @UciConfigParam
+//    private int imprLmrFactor = 3;
+//    @UciConfigParam
+//    private int lmrFactor = 3;
+//    @UciConfigParam
+//    private int imprLmrBase = 3;
+//    @UciConfigParam
+//    private int lmrBase = 3;
+//    @UciConfigParam
+//    private int seDepth = 8;
+//    @UciConfigParam
+//    private int lmrImprovingReduction=0; // e.g. 1
 
     static {
         // Ethereal LMR formula with depth and number of performed moves
@@ -92,6 +109,10 @@ public final class NegaMaxAlphaBetaPVS {
      */
     private final int[] excludedMoves = new int[MAX_PLY_INDEX];
 
+    /**
+     * Evaluation score during recursive search. Used to determine if we are improving our searched score.
+     */
+    private final int[] evalScore = new int[MAX_PLY_INDEX];
 
     private SearchContext searchContext;
 
@@ -108,6 +129,7 @@ public final class NegaMaxAlphaBetaPVS {
     private static final int SE_DEPTH = AppConfiguration.APPCONFIG.getIntValue("seDepth", 8);
 
     public NegaMaxAlphaBetaPVS() {
+      //  ConfigValues.getConfigValues().registerConfigurableListeningObject(this);
         reset();
     }
 
@@ -202,15 +224,15 @@ public final class NegaMaxAlphaBetaPVS {
 
         // prove tt cache. skip that for singular seach
         TTResult tte = singularSearch ? null : ttProbe;
-        if (tte != null && tte.getType()!=0) {
+        if (tte != null && tte.getType() != 0) {
             if (tte.getDepth() >= depth
-                && ply != 1
-                && (depth == 1 || not_pv)
-                && (cutnode || tte.getScore() <= alpha)) {
+                    && ply != 1
+                    && (depth == 1 || not_pv)
+                    && (cutnode || tte.getScore() <= alpha)) {
 
                 if (tte.isExact()
-                    || tte.isLowerBound() && tte.getScore() >= beta
-                    || tte.isUpperBound() && tte.getScore() <= alpha) {// stored value is exact
+                        || tte.isLowerBound() && tte.getScore() >= beta
+                        || tte.isUpperBound() && tte.getScore() <= alpha) {// stored value is exact
                     statistics.ttPruningCount++;
                     return tte.getAdjustedScore(ply);
                 }
@@ -218,10 +240,10 @@ public final class NegaMaxAlphaBetaPVS {
             isLowerBoundOrExact = tte.isLowerBound() || tte.isExact();
 
             if (not_pv
-                && tte.getDepth() >= depth - 1
-                && tte.isUpperBound()
-                && cutnode || tte.getScore() <= alpha
-                              && tte.getScore() + TT_RESEARCH_MARGIN <= alpha) {
+                    && tte.getDepth() >= depth - 1
+                    && tte.isUpperBound()
+                    && cutnode || tte.getScore() <= alpha
+                    && tte.getScore() + TT_RESEARCH_MARGIN <= alpha) {
                 return alpha;
             }
 
@@ -242,9 +264,15 @@ public final class NegaMaxAlphaBetaPVS {
 
         final boolean pruneable = not_pv && !areWeInCheck;
 
+        evalScore[ply] = hashEval != NO_HASH_EVAL ? hashEval : SCORE_NONE;
+
+        boolean improving = isImproving(ply, areWeInCheck);
+
         if (pruneable) {
 
             final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : getRefinedStaticEval(color, depth, tte);
+            evalScore[ply] = staticEval;
+            improving = isImproving(ply, areWeInCheck);
             currEval = staticEval;
 
 
@@ -254,7 +282,7 @@ public final class NegaMaxAlphaBetaPVS {
                  **************************************************************************/
 
                 if (depth < STATIC_NULLMOVE_MARGIN.length
-                    && abs(beta - 1) > ALPHA_START + 100) {
+                        && abs(beta - 1) > ALPHA_START + 100) {
 
                     int eval_margin = STATIC_NULLMOVE_MARGIN[depth];
                     if (staticEval - eval_margin >= beta) {
@@ -271,8 +299,8 @@ public final class NegaMaxAlphaBetaPVS {
                  * and we are not in check (also for zugzwang)
                  */
                 if (depth > 2 &&
-                    searchContext.getNullMoveCounter() == 0 &&
-                    searchContext.isNoZugzwang()
+                        searchContext.getNullMoveCounter() == 0 &&
+                        searchContext.isNoZugzwang()
                 ) {
                     final int R = (depth > 6) ? 3 : 2;
 
@@ -302,7 +330,7 @@ public final class NegaMaxAlphaBetaPVS {
                 // well, and return early.
                 // Idea from Stockfish
                 if (depth >= 6 && staticEval >= beta - 100 - 20 * depth
-                    && abs(beta) < VALUE_TB_WIN_IN_MAX_PLY) {
+                        && abs(beta) < VALUE_TB_WIN_IN_MAX_PLY) {
                     final int probCutMargin = beta + 90;
                     int probCutCount = 0;
                     try (MoveBoardIterator moveCursor = searchContext.genQuiescenceMoves(ply, color,
@@ -328,10 +356,10 @@ public final class NegaMaxAlphaBetaPVS {
                  *  we drop directly to the quiescence search.                             *
                  **************************************************************************/
                 if (tte == null
-                    && searchContext.getNullMoveCounter() == 0
-                    && noPawnPromotions(searchContext.getBoard()) // no pawns to promote in one move
-                    && depth < RAZORING_MARGIN.length
-                    && Math.abs(alpha) < KING_WEIGHT) {
+                        && searchContext.getNullMoveCounter() == 0
+                        && noPawnPromotions(searchContext.getBoard()) // no pawns to promote in one move
+                        && depth < RAZORING_MARGIN.length
+                        && Math.abs(alpha) < KING_WEIGHT) {
                     final int razorMarginOfDepth = RAZORING_MARGIN[depth];
                     if (staticEval + razorMarginOfDepth < alpha) {
                         statistics.razoringTryCount++;
@@ -402,8 +430,8 @@ public final class NegaMaxAlphaBetaPVS {
 
                 // todo the condition that it gives check is now out-commented...
                 if (applyFutilityPruning
-                    && searchedMoves > 0
-                    && quietMove
+                        && searchedMoves > 0
+                        && quietMove
                     //                        && moveCursor.getOrder() > OrderCalculator.KILLER_SCORE
                     /*&& !searchContext.isInCheck(color.invert())*/) {
                     statistics.futilityPruningCount++;
@@ -422,7 +450,7 @@ public final class NegaMaxAlphaBetaPVS {
                     }
                     /** SEE Pruning*/
                     if (moveCursor.isCapture() && !moveCursor.isPromotion() && depth <= 6
-                        && SEE.see_ge(searchContext.getBoard(), moveCursor, -20 * depth * depth)) {
+                            && SEE.see_ge(searchContext.getBoard(), moveCursor, -20 * depth * depth)) {
                         statistics.seePruningCount++;
                         continue;
                     }
@@ -570,14 +598,14 @@ public final class NegaMaxAlphaBetaPVS {
     }
 
     private void doInternalIterativeDeepening(int ply, int depth, int color, int alpha, int beta, boolean not_pv,
-            boolean areWeInCheck) {
+                                              boolean areWeInCheck) {
         boolean is_pv = !not_pv;
         // Internal iterative deepening
         // When there is no hash move available, it is sometimes worth doing a
         // shallow search to try and look for one
         // This is especially true at PV nodes and potential cut nodes
         if (!areWeInCheck
-            && ((is_pv && depth >= 7)
+                && ((is_pv && depth >= 7)
                 || (not_pv && depth >= 8))) {
             statistics.iterativeDeepeningCount++;
             int iidDepth = is_pv ? depth - depth / 2 - 1 : (depth - 2) / 2;
@@ -617,16 +645,16 @@ public final class NegaMaxAlphaBetaPVS {
             boolean doWeGiveCheck,
             boolean not_pv) {
         if (searchedMoves > 1 &&
-            depth > 2 &&
-            !moveCursor.isCapture() &&
-            !moveCursor.isPromotion() &&
-            !isPawnPush(moveCursor)) {
+                depth > 2 &&
+                !moveCursor.isCapture() &&
+                !moveCursor.isPromotion() &&
+                !isPawnPush(moveCursor)) {
 
             int reduction = LMR_TABLE[min(depth, 63)][min(searchedMoves, 63)];
 
             if (isHashMove(moveCursor.getOrder())
-                || isKillerMove(moveCursor.getOrder())
-                || isCounterMove(moveCursor.getOrder())) {
+                    || isKillerMove(moveCursor.getOrder())
+                    || isCounterMove(moveCursor.getOrder())) {
                 reduction--;
             }
 
@@ -781,7 +809,7 @@ public final class NegaMaxAlphaBetaPVS {
                         }
 
                         if (futilityBase + SEE.pieceVal(moveCursor.getCapturedFigure()) < alpha
-                            && searchContext.isOpeningOrMiddleGame()
+                                && searchContext.isOpeningOrMiddleGame()
                         ) {
                             statistics.deltaCutoffCount++;
                             continue;
@@ -820,11 +848,11 @@ public final class NegaMaxAlphaBetaPVS {
     }
 
     public NegaMaxResult searchWithScore(MoveList legalMovesToSearch,
-            Move optionalLastBestMove,
-            SearchThreadContext stc, GameState gameState,
-            GameContext context,
-            int depth,
-            int alpha, int beta, long stopTime) {
+                                         Move optionalLastBestMove,
+                                         SearchThreadContext stc, GameState gameState,
+                                         GameContext context,
+                                         int depth,
+                                         int alpha, int beta, long stopTime) {
 
         if (LOGGER.isLoggable(FINE)) {
             LOGGER.log(FINE, "negamax search depth {0} [{1} - {2}]", new Object[]{depth, alpha, beta});
@@ -838,6 +866,7 @@ public final class NegaMaxAlphaBetaPVS {
         pvArray.reset();
         for (int i = 0; i < excludedMoves.length; i++) {
             excludedMoves[i] = 0;
+            evalScore[i] = SCORE_NONE;
         }
 
         int directScore = negaMaximize(1, depth, gameState.getWho2Move().ordinal(), alpha, beta, false);
@@ -865,7 +894,7 @@ public final class NegaMaxAlphaBetaPVS {
         return false;
     }
 
-    private int getRefinedStaticEval(int color,int depth, TTResult tte) {
+    private int getRefinedStaticEval(int color, int depth, TTResult tte) {
         int staticEval = searchContext.eval(color);
 
         // use tt value as eval if possible
@@ -885,8 +914,8 @@ public final class NegaMaxAlphaBetaPVS {
      */
     private static boolean noPawnPromotions(BoardRepresentation board) {
         return board.getSiteToMove() == Color.WHITE && (board.getBoard().getPawns(nWhite) & BB.rank7) == 0
-               || board.getSiteToMove() == Color.BLACK
-                  && (board.getBoard().getPawns(nBlack) & BB.rank2) == 0;
+                || board.getSiteToMove() == Color.BLACK
+                && (board.getBoard().getPawns(nBlack) & BB.rank2) == 0;
     }
 
     public void setIsWorker(boolean isWorker) {
@@ -895,5 +924,18 @@ public final class NegaMaxAlphaBetaPVS {
 
     public void setSearchListener(SearchListener searchListener) {
         this.searchListener = searchListener;
+    }
+
+    private boolean isImproving(int ply, boolean areWeInCheck) {
+        if (ply <= 2 || areWeInCheck) {
+            return false;
+        }
+        int currScore = evalScore[ply];
+        int prevScore = evalScore[ply - 2];
+        if (currScore == SCORE_NONE && prevScore == SCORE_NONE) {
+            return true;
+        }
+        return currScore > prevScore;
+
     }
 }
