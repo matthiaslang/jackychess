@@ -67,20 +67,20 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
     public static final int TT_RESEARCH_MARGIN = 141;
 
 
-//    @UciConfigParam
-//    private int improvingFutilityMarginOffset = 0;//60;
-//    @UciConfigParam
-//    private int imprLmrFactor = 3;
-//    @UciConfigParam
-//    private int lmrFactor = 3;
-//    @UciConfigParam
-//    private int imprLmrBase = 3;
-//    @UciConfigParam
-//    private int lmrBase = 3;
-//    @UciConfigParam
-//    private int seDepth = 8;
-//    @UciConfigParam
-//    private int lmrImprovingReduction=0; // e.g. 1
+    @UciConfigParam
+    private static int improvingFutilityMarginOffset = 0;//60;
+    @UciConfigParam
+    private static int imprLmrFactor = 3;
+    @UciConfigParam
+    private static int lmrFactor = 3;
+    @UciConfigParam
+    private static int imprLmrBase = 3;
+    @UciConfigParam
+    private static int lmrBase = 3;
+    @UciConfigParam
+    private static int seDepth = 8;
+    @UciConfigParam
+    private static int lmrImprovingReduction = 0; // e.g. 1
 
     static {
         // Ethereal LMR formula with depth and number of performed moves
@@ -128,8 +128,11 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
     private static final int SE_DEPTH = AppConfiguration.APPCONFIG.getIntValue("seDepth", 8);
 
+    static {
+        ConfigValues.getConfigValues().registerConfigurableClass(NegaMaxAlphaBetaPVS.class);
+    }
+
     public NegaMaxAlphaBetaPVS() {
-      //  ConfigValues.getConfigValues().registerConfigurableListeningObject(this);
         reset();
     }
 
@@ -380,8 +383,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
             if (  //                ply > 3 &&
                     depth < FUTILITY_MARGIN.length
-                    && abs(alpha) < 9000
-                    && staticEval + FUTILITY_MARGIN[depth] <= alpha) {
+                            && abs(alpha) < 9000
+                            && staticEval + FUTILITY_MARGIN[depth] <= alpha) {
                 applyFutilityPruning = true;
             }
         }
@@ -443,8 +446,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                 if (pruneable && searchedMoves > 0 && !OrderCalculator.isRelevantMove(moveCursor.getOrder())) {
                     /* late move pruning */
                     if (quietMove
-                        && depth <= 4
-                        && searchedMoves >= depth * 3 + 3) {
+                            && depth <= 4
+                            && searchedMoves >= depth * 3 + 3) {
                         statistics.lateMovePruningCount++;
                         continue;
                     }
@@ -460,13 +463,13 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                 // Singular extensions
                 // If the TT move appears to be much better than all others, extend the move
                 if (ply > 1
-                    && depth >= SE_DEPTH
-                    && hashMove == moveCursor.getMoveInt()
-                    && abs(hashScore) < VALUE_TB_WIN_IN_MAX_PLY
-                    && isLowerBoundOrExact
-                    //&& !not_pv
-                    //&& (nodeType == CUT_NODE || nodeType == PV_NODE)
-                    && hashDepth >= depth - 3) {
+                        && depth >= SE_DEPTH
+                        && hashMove == moveCursor.getMoveInt()
+                        && abs(hashScore) < VALUE_TB_WIN_IN_MAX_PLY
+                        && isLowerBoundOrExact
+                        //&& !not_pv
+                        //&& (nodeType == CUT_NODE || nodeType == PV_NODE)
+                        && hashDepth >= depth - 3) {
 
                     // The window is lowered more for higher depths
                     extension = determineSingularExtensions(not_pv, ply, depth, hashMove, color, hashScore, cutnode);
@@ -641,9 +644,9 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
      * @return
      */
     private int determineLateMoveReduction(int searchedMoves, int depth, MoveCursor moveCursor,
-            boolean areWeInCheck,
-            boolean doWeGiveCheck,
-            boolean not_pv) {
+                                           boolean areWeInCheck,
+                                           boolean doWeGiveCheck,
+                                           boolean not_pv) {
         if (searchedMoves > 1 &&
                 depth > 2 &&
                 !moveCursor.isCapture() &&
