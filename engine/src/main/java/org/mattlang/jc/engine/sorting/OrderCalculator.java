@@ -14,7 +14,7 @@ import static java.util.Objects.requireNonNull;
 import static org.mattlang.jc.board.FigureConstants.MASK_OUT_COLOR;
 
 @Getter
-public final class OrderCalculator implements ConfigurationListener {
+public final class OrderCalculator  {
 
     public static final int O01 = 1 << 30;
     public static final int O02 = 1 << 29;
@@ -62,14 +62,17 @@ public final class OrderCalculator implements ConfigurationListener {
     private int captureMargin = 0;
 
     @UciConfigParam
-    private int heurLimit = 1000000;
+    private static int heurLimit = 1000000;
     @UciConfigParam
-    private int contLimit = 1000000;
+    private static int contLimit = 1000000;
     @UciConfigParam
-    private int quietScoreLimit = -1000000;
+    private static int quietScoreLimit = -1000000;
     @UciConfigParam
-    private int heuristicAugment = 1;
+    private static int heuristicAugment = 1;
 
+    static {
+        ConfigValues.getConfigValues().registerConfigurableClass(OrderCalculator.class);
+    }
 
     public OrderCalculator(SearchThreadContext stc) {
         this.historyHeuristic = requireNonNull(stc.getHistoryHeuristic());
@@ -77,8 +80,6 @@ public final class OrderCalculator implements ConfigurationListener {
         this.continuationHistoryHeuristic = requireNonNull(stc.getContinuationHistoryHeuristic());
         this.killerMoves = requireNonNull(stc.getKillerMoves());
         this.counterMoveHeuristic = requireNonNull(stc.getCounterMoveHeuristic());
-
-        ConfigValues.getConfigValues().registerConfigurableListeningObject(this);
     }
 
     public void prepareOrder(int color, final int hashMove, int parentMove, final int ply,
