@@ -126,7 +126,6 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
     @Setter
     private int maxNodes = Integer.MAX_VALUE;
 
-    private static final int SE_DEPTH = AppConfiguration.APPCONFIG.getIntValue("seDepth", 8);
 
     static {
         ConfigValues.getConfigValues().registerConfigurableClass(NegaMaxAlphaBetaPVS.class);
@@ -384,7 +383,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
             if (  //                ply > 3 &&
                     depth < FUTILITY_MARGIN.length
                             && abs(alpha) < 9000
-                            && staticEval + FUTILITY_MARGIN[depth] <= alpha) {
+                            && staticEval + FUTILITY_MARGIN[depth]
+                            - (improving ? improvingFutilityMarginOffset : 0) <= alpha) {
                 applyFutilityPruning = true;
             }
         }
@@ -447,7 +447,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                     /* late move pruning */
                     if (quietMove
                             && depth <= 4
-                            && searchedMoves >= depth * 3 + 3) {
+                            && searchedMoves >= calcLateMoveThreashold(depth, improving)) {
                         statistics.lateMovePruningCount++;
                         continue;
                     }
@@ -463,7 +463,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                 // Singular extensions
                 // If the TT move appears to be much better than all others, extend the move
                 if (ply > 1
-                        && depth >= SE_DEPTH
+                        && depth >= seDepth
                         && hashMove == moveCursor.getMoveInt()
                         && abs(hashScore) < VALUE_TB_WIN_IN_MAX_PLY
                         && isLowerBoundOrExact
@@ -495,7 +495,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                      */
                     final int r =
                             determineLateMoveReduction(searchedMoves, depth, moveCursor, areWeInCheck, doWeGiveCheck,
-                                    not_pv);
+                                    not_pv, improving);
 
 //                    if (r > 0) {
 //                        extension = 0;
@@ -576,6 +576,22 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         return max;
     }
 
+    private int calcLateMoveThreashold(int depth, boolean improving) {
+        int factor = improving ? imprLmrFactor : lmrFactor;
+        int base = improving ? imprLmrBase : lmrBase;
+        return depth * factor + base;
+    }
+
+    private boolean checkToApplyFutilityPruning(int depth, int alpha, boolean improving, int staticEval) {
+        if (depth < FUTILITY_MARGIN.length && abs(alpha) < 9000) {
+            int futilityMargin = FUTILITY_MARGIN[depth]
+                    - (improving ? improvingFutilityMarginOffset : 0);
+            if (staticEval + futilityMargin <= alpha) {
+                return true;
+            }
+        }
+        return false;
+    }
     private int determineSingularExtensions(boolean not_pv, int ply, int depth, int hashMove, int color, int hashScore, boolean cutnode) {
 
         // The window is lowered more for higher depths
@@ -646,7 +662,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
     private int determineLateMoveReduction(int searchedMoves, int depth, MoveCursor moveCursor,
                                            boolean areWeInCheck,
                                            boolean doWeGiveCheck,
-                                           boolean not_pv) {
+                                           boolean not_pv,
+                                           boolean improving) {
         if (searchedMoves > 1 &&
                 depth > 2 &&
                 !moveCursor.isCapture() &&
@@ -677,6 +694,9 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                 }
             }
 
+            if (!improving) {
+                reduction+=lmrImprovingReduction;
+            }
             reduction = AbstractHistory.clamp(reduction, 0, depth - 1);
 
             return reduction;
