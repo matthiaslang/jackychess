@@ -1,16 +1,5 @@
 package org.mattlang.tuning.tuner;
 
-import static org.mattlang.jc.board.Color.BLACK;
-import static org.mattlang.jc.board.Color.WHITE;
-
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.util.*;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.stream.Stream;
-
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.board.Move;
 import org.mattlang.jc.board.bitboard.BitBoard;
@@ -24,6 +13,17 @@ import org.mattlang.tuning.BitBoardForTuning;
 import org.mattlang.tuning.DataSet;
 import org.mattlang.tuning.FenEntry;
 import org.mattlang.tuning.data.pgnparser.*;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.stream.Stream;
+
+import static org.mattlang.jc.board.Color.BLACK;
+import static org.mattlang.jc.board.Color.WHITE;
 
 public class DatasetPreparer {
 
@@ -86,9 +86,7 @@ public class DatasetPreparer {
             Main.consoleOut(" prepared " + dataSet.getFens().size() + " fens...");
         }
         FenEntry fenEntry = parseFen(line);
-        if (!isEvalUsingEndGameFunction(fenEntry.getBoard())) {
-            dataSet.addFen(fenEntry);
-        }
+        dataSet.addFen(fenEntry);
     }
 
     public static FenEntry parseFen(String line) {
@@ -240,15 +238,14 @@ public class DatasetPreparer {
     }
 
     private Optional<FenEntry> handleMove(MoveValidator moveValidator, String comment, MoveDescr moveDesr,
-            BoardRepresentation board,
-            Ending ending) {
+                                          BoardRepresentation board,
+                                          Ending ending) {
         MoveList moveList = moveValidator.generateLegalMoves(board, board.getSiteToMove().ordinal());
 
         boolean anyLegalMoves = moveList.size() > 0;
         if (moveDesr.getEnding() == null
                 && !isBookMove(moveDesr)
                 && anyLegalMoves
-                && !isEvalUsingEndGameFunction(board)
                 && !isCheck(board)
                 && isQuiet(moveList)
                 && !isMateScore(moveDesr.getAllComments())) {
@@ -260,10 +257,6 @@ public class DatasetPreparer {
 
     private boolean isCheck(BoardRepresentation board) {
         return Captures.canKingCaptured(board, WHITE.ordinal()) || Captures.canKingCaptured(board, BLACK.ordinal());
-    }
-
-    private boolean isEvalUsingEndGameFunction(BoardRepresentation board) {
-        return parameterizedEvaluation.isUsingEndgameFunction(board);
     }
 
     private boolean isQuiet(MoveList moveList) {

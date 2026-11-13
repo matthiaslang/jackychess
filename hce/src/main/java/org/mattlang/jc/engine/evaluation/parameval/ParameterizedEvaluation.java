@@ -1,6 +1,5 @@
 package org.mattlang.jc.engine.evaluation.parameval;
 
-import static org.mattlang.jc.board.Color.nBlack;
 import static org.mattlang.jc.board.Color.nWhite;
 import static org.mattlang.jc.engine.TuningCache.EvalComponentName.*;
 import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluation.TuningCacheAction.RECALCED_EVAL;
@@ -10,14 +9,11 @@ import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
 import org.mattlang.jc.board.BoardRepresentation;
-import org.mattlang.jc.board.Color;
 import org.mattlang.jc.engine.EvaluateFunction;
 import org.mattlang.jc.engine.TuningCache;
 import org.mattlang.jc.engine.evaluation.annotation.EvalConfigurable;
 import org.mattlang.jc.engine.evaluation.annotation.EvalConfigurator;
-import org.mattlang.jc.engine.evaluation.parameval.endgame.EndGameRules;
 import org.mattlang.jc.engine.search.SearchThreadContextCache;
-import org.mattlang.jc.material.Material;
 
 import lombok.Getter;
 import lombok.Setter;
@@ -69,7 +65,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
     @Setter
     private boolean caching = false;
 
-    private boolean endgameEvaluations = false;
 
     private boolean optimizeMode = false;
 
@@ -101,7 +96,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         this.forTuning = forTuning;
 
         caching = config.getBoolProp("caching.active");
-        endgameEvaluations = config.getBoolProp("endgameEvaluations.active");
 
         EvalConfigurator configurator = new EvalConfigurator(config);
 
@@ -133,8 +127,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         ParameterizedEvaluation eval = new ParameterizedEvaluation(evalConfig, true);
         // disable caching for tuning since the parameters change during tuning:
         eval.caching = false;
-        // disable special end game functions, as they get not tuned (because they do not have any parameters)
-        eval.endgameEvaluations = false;
         eval.optimizeMode = optimizeMode;
         return eval;
     }
@@ -144,8 +136,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         ParameterizedEvaluation eval = new ParameterizedEvaluation(startEvalConfig, true);
         // disable caching for tuning since the parameters change during tuning:
         eval.caching = false;
-        // disable special end game functions, as they get not tuned (because they do not have any parameters)
-        eval.endgameEvaluations = false;
         return eval;
     }
 
@@ -162,19 +152,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         result.add(matEvaluation.eval(result, currBoard));
 
         int materialScore = result.getMgEgScore().getEgScore();
-
-        if (endgameEvaluations) {
-            EndGameRules endGameRule = matchesRule(currBoard, materialScore);
-            if (endGameRule != null) {
-
-                final int stronger = materialScore > 0 ? nWhite : nBlack;
-                final int weaker = Color.invert(stronger);
-
-                int score = endGameRule.getEndgameFunction().evaluate(currBoard, stronger, weaker, matEvaluation);
-
-                return score;
-            }
-        }
 
         if (caching) {
             long pawnHashKey = currBoard.getPawnKingZobristHash();
@@ -287,41 +264,4 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         }
     }
 
-    private EndGameRules matchesRule(BoardRepresentation board, int materialScore) {
-        long figs = board.getBoard().getPieces();
-        if (Long.bitCount(figs) <= 5) {
-            Material matWeaker = new Material();
-            Material matStronger = new Material();
-
-            Material currMaterial = board.getMaterial();
-            if (materialScore > 0) {
-                // white is stronger
-                matStronger.setMaterial(currMaterial.getWhiteMat());
-                matWeaker.setMaterial(currMaterial.getBlackAsWhitePart());
-            } else {
-                // black is stronger
-                matStronger.setMaterial(currMaterial.getBlackAsWhitePart());
-                matWeaker.setMaterial(currMaterial.getWhiteMat());
-            }
-
-            return EndGameRules.findRule(matStronger, matWeaker);
-
-        }
-
-        return null;
-
-    }
-
-    /**
-     * Used in tuning: Returns true if the evaluation would use a special end game function for that position.
-     *
-     * @param currBoard
-     * @return
-     */
-    public boolean isUsingEndgameFunction(BoardRepresentation currBoard) {
-        result.clear(currBoard.getSiteToMove().ordinal());
-        matEvaluation.eval(result, currBoard);
-        EndGameRules endGameRule = matchesRule(currBoard, result.getMgEgScore().getEgScore());
-        return endGameRule != null;
-    }
 }

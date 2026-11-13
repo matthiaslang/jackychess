@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import lombok.Getter;
 import org.mattlang.jc.SearchParameter;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.board.GameState;
@@ -26,6 +27,7 @@ public class Playing {
 
     private String fenPosition;
 
+    @Getter
     private List<Move> playedMoves = new ArrayList<>();
     private BoardRepresentation startPosition;
 

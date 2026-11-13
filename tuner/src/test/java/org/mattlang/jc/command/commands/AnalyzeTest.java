@@ -116,9 +116,8 @@ public class AnalyzeTest {
         IterativeSearchResult result = engine.goIterative(params, new GameState(board), new GameContext());
 
         int eval = evaluation.eval(board, board.getSiteToMove().ordinal());
-        boolean isEGEval=evaluation.isUsingEndgameFunction(board);
 
-        System.out.printf("%s \t: %s %s %s: %s\n", FenComposer.buildFenPosition(board), isEGEval, eval, result.getSavedMove() , result.getRslt().toPvLogStr());
+        System.out.printf("%s \t: %s %s: %s\n", FenComposer.buildFenPosition(board), eval, result.getSavedMove() , result.getRslt().toPvLogStr());
 
         // todo game abspielen, bei jedem zu: engine laufen lassen mit kurzer laufzeit und zug bzw. pv ausgeben lassen
         // ggf. welche eval function benutzt wurde usw...
