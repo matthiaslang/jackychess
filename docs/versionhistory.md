@@ -1,5 +1,10 @@
 # Versions
 
+### 26.10
+
+- hce: removed special end game evaluation code: the code does not bring any benefit anymore; the common hce code seems meanwhile to outperform the special code in any situation. this brings around 5-10 elos boost.
+
+
 ### 26.09.1
 
 - refactored multithread code
