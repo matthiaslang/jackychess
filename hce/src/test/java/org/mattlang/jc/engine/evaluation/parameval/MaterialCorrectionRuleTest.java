@@ -11,7 +11,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.mattlang.jc.board.bitboard.BitBoard;
-import org.mattlang.jc.engine.evaluation.parameval.endgame.EndGameRules;
 import org.mattlang.jc.material.Material;
 
 public class MaterialCorrectionRuleTest {
@@ -62,19 +61,6 @@ public class MaterialCorrectionRuleTest {
         board.setFenPosition("position fen k7/4pr2/8/8/4K3/8/8/RBP5 w - - 2 17 ");
 
         assertThat(matCorr.correct(board, 500)).isEqualTo(500);
-    }
-
-    @Test
-    public void parseEndGameRules() {
-        EndGameRules[] rules = EndGameRules.values();
-
-        for (EndGameRules rule : rules) {
-            MaterialCorrectionRule matRule = rule.getMaterialRule();
-            System.out.println(
-                    matRule.getRuleName() + ": "
-                            + matRule.getStronger().toString() + " vs "
-                            + matRule.getWeaker().toString());
-        }
     }
 
     @Test
