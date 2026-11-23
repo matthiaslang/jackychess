@@ -115,7 +115,7 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
         watch.start();
         negaMaxAlphaBeta.setSearchListener(this);
 
-        long stopTime = System.currentTimeMillis() + searchParams.getTimeout();
+        long stopTime = System.nanoTime() + searchParams.getTimeout()* 1000_000L;
 
         gameContext.initNewMoveSearch(gameState);
         ebf.clear();
@@ -218,7 +218,7 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
     @Override
     public void updateCurrMove(int currMove, int currMoveScore, int targetDepth, int selDepth, long nodesVisited) {
 
-        long duration = watch.getCurrDuration();
+        long duration = watch.getCurrDurationMillis();
         long nps = duration == 0 ? nodesVisited : nodesVisited * 1000 / duration;
 
         UCI.instance.putCommand("info depth " + targetDepth +
@@ -284,7 +284,7 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
         }
 
         roundWatch.stop();
-        ebf.update(currdepth, roundWatch.getDuration(), negaMaxAlphaBeta.getNodesVisited());
+        ebf.update(currdepth, roundWatch.getDurationMillis(), negaMaxAlphaBeta.getNodesVisited());
         return new IterativeRoundResult(workerNumber, rslt, roundWatch);
     }
 
@@ -345,7 +345,7 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
             NegaMaxAlphaBetaPVS negaMaxAlphaBeta) {
         if (!isWorker) {
             long nodes = negaMaxAlphaBeta.getNodesVisited();
-            long duration = watch.getCurrDuration();
+            long duration = watch.getCurrDurationMillis();
             long nps = duration == 0 ? nodes : nodes * 1000 / duration;
 
             long hashfull = gameContext.ttCache.calcHashFull();

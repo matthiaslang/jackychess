@@ -29,6 +29,9 @@ public class SearchParameter {
     private static final Logger LOGGER = Logger.getLogger(SearchParameter.class.getSimpleName());
     public static final int DEFAULT_SEARCHTIME = 15000;
 
+    /**
+     * the search timeout in milli seconds.
+     */
     @Getter
     private int timeout = DEFAULT_SEARCHTIME;
 
