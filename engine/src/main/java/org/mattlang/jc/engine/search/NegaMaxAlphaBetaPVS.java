@@ -680,7 +680,7 @@ public final class NegaMaxAlphaBetaPVS {
             throw new TimeoutException();
         }
 
-        if (!isWorker && searchListener != null && System.nanoTime() > nextUpdateTime) {
+        if (searchListener != null && System.nanoTime() > nextUpdateTime) {
             updateListener();
             nextUpdateTime = System.nanoTime() + UPDATE_INTERVAL;
         }

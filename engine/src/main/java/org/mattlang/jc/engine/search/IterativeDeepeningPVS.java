@@ -1,16 +1,5 @@
 package org.mattlang.jc.engine.search;
 
-import static java.lang.String.format;
-import static java.util.Objects.requireNonNull;
-import static java.util.logging.Level.*;
-import static org.mattlang.jc.SearchParameter.DEFAULT_SEARCHTIME;
-import static org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.ALPHA_START;
-import static org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.BETA_START;
-import static org.mattlang.jc.util.EngineLoggerUtils.fmtSevere;
-
-import java.util.ArrayList;
-import java.util.logging.Logger;
-
 import org.mattlang.jc.SearchParameter;
 import org.mattlang.jc.StopWatch;
 import org.mattlang.jc.UCILogger;
@@ -18,12 +7,22 @@ import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.board.GameState;
 import org.mattlang.jc.board.Move;
 import org.mattlang.jc.engine.IterativeDeepeningSearch;
-import org.mattlang.jc.engine.MoveList;
 import org.mattlang.jc.moves.MoveImpl;
 import org.mattlang.jc.uci.GameContext;
 import org.mattlang.jc.uci.UCI;
 import org.mattlang.jc.util.LoggerUtils;
 import org.mattlang.jc.util.MoveValidator;
+
+import java.util.ArrayList;
+import java.util.logging.Logger;
+
+import static java.lang.String.format;
+import static java.util.Objects.requireNonNull;
+import static java.util.logging.Level.*;
+import static org.mattlang.jc.SearchParameter.DEFAULT_SEARCHTIME;
+import static org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.ALPHA_START;
+import static org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.BETA_START;
+import static org.mattlang.jc.util.EngineLoggerUtils.fmtSevere;
 
 public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchListener {
 
@@ -113,9 +112,10 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
 
         watch = new StopWatch();
         watch.start();
-        negaMaxAlphaBeta.setSearchListener(this);
-
-        long stopTime = System.nanoTime() + searchParams.getTimeout()* 1000_000L;
+        if (!isWorker) {
+            negaMaxAlphaBeta.setSearchListener(this);
+        }
+        long stopTime = System.nanoTime() + searchParams.getTimeout() * 1000_000L;
 
         gameContext.initNewMoveSearch(gameState);
         ebf.clear();
