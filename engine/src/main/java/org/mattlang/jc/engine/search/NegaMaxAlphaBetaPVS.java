@@ -49,8 +49,6 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
     private static final int[] RAZORING_MARGIN = {0, 240, 280, 300};
 
-    public static final int SCORE_MIN_EVAL = -100000;
-
     public static final int ALPHA_START = -1000000000;
     public static final int BETA_START = +1000000000;
 
@@ -265,7 +263,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         final boolean pruneable = not_pv && !areWeInCheck;
 
         final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : pruneable ? getRefinedStaticEval(color, depth, tte) : hashEval;
-        evalScore[ply] = staticEval != NO_HASH_EVAL ? staticEval : SCORE_MIN_EVAL;
+        evalScore[ply] = staticEval;
         final boolean improving = isImproving(ply, areWeInCheck);
 
         if (pruneable) {
@@ -881,7 +879,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         pvArray.reset();
         for (int i = 0; i < excludedMoves.length; i++) {
             excludedMoves[i] = 0;
-            evalScore[i] = SCORE_MIN_EVAL;
+            evalScore[i] = NO_HASH_EVAL;
         }
 
         int directScore = negaMaximize(1, depth, gameState.getWho2Move().ordinal(), alpha, beta, false);
@@ -947,7 +945,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         }
         int currScore = evalScore[ply];
         int prevScore = evalScore[ply - 2];
-        if (currScore == SCORE_MIN_EVAL && prevScore == SCORE_MIN_EVAL) {
+        if (currScore == NO_HASH_EVAL && prevScore == NO_HASH_EVAL) {
             return true;
         }
         return currScore > prevScore;
