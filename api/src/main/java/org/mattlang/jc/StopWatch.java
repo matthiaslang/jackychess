@@ -18,22 +18,24 @@ public class StopWatch {
     }
 
     public long getDurationMillis() {
-        return (stop - start)/ MILLION;
+        return (stop - start) / MILLION;
     }
 
     @Override
     public String toString() {
-        Duration d = Duration.of(stop - start, ChronoUnit.NANOS);
-        return d.toString();
+        return getDuration().toString();
+    }
+
+    public Duration getDuration() {
+        return Duration.of(stop - start, ChronoUnit.NANOS);
     }
 
     public long getCurrDurationMillis() {
-        return (System.nanoTime() - start)/MILLION;
+        return (System.nanoTime() - start) / MILLION;
     }
 
     public String getFormattedDuration() {
-        Duration d = Duration.of(stop - start, ChronoUnit.NANOS);
-        return formatDuration(d);
+        return formatDuration(getDuration());
     }
 
     public String getFormattedCurrDuration() {
@@ -43,7 +45,7 @@ public class StopWatch {
 
     public static String formatDuration(Duration duration) {
 
-       int millis= duration.getNano()/1_000_000;
+        int millis = duration.getNano() / 1_000_000;
         long seconds = duration.getSeconds();
         long absSeconds = Math.abs(seconds);
         String positive = String.format(

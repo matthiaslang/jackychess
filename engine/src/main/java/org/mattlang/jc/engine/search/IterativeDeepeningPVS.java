@@ -285,7 +285,7 @@ public class IterativeDeepeningPVS implements IterativeDeepeningSearch, SearchLi
 
         roundWatch.stop();
         ebf.update(currdepth, roundWatch.getDurationMillis(), negaMaxAlphaBeta.getNodesVisited());
-        return new IterativeRoundResult(workerNumber, rslt, roundWatch);
+        return new IterativeRoundResult(workerNumber, rslt, roundWatch.getDuration());
     }
 
     private NegaMaxResult searchWithAspirationWindow(SearchParameter searchParams,
