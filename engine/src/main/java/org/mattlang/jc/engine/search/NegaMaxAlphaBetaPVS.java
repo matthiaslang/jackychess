@@ -2,7 +2,10 @@ package org.mattlang.jc.engine.search;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.mattlang.jc.*;
+import org.mattlang.jc.BuildConstants;
+import org.mattlang.jc.ConfigValues;
+import org.mattlang.jc.ConfigurationListener;
+import org.mattlang.jc.UciConfigParam;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.engine.MoveCursor;
 import org.mattlang.jc.engine.MoveList;
@@ -109,6 +112,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
     /**
      * Evaluation score during recursive search. Used to determine if we are improving our searched score.
+     * Contains the evaluation of that ply. if the position is in check, the score is set to No score to mark
+     * it, because check positions are not used for improvement decisions.
      */
     private final int[] evalScore = new int[MAX_PLY_INDEX];
 
@@ -262,9 +267,11 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
         final boolean pruneable = not_pv && !areWeInCheck;
 
-        final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : pruneable ? getRefinedStaticEval(color, depth, tte) : hashEval;
-        evalScore[ply] = staticEval;
-        final boolean improving = isImproving(ply, areWeInCheck);
+        // determine a static eval, mainly for pruning decisions, but also as base for improvment decisions:
+        final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : !areWeInCheck ? getRefinedStaticEval(color, depth, tte) : hashEval;
+        // save that eval for improvmenent decisions, if we are in check save no hash:
+        evalScore[ply] = areWeInCheck ? NO_HASH_EVAL : staticEval;
+        final boolean improving = isImproving(ply);
 
         if (pruneable) {
 
@@ -582,6 +589,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         }
         return false;
     }
+
     private int determineSingularExtensions(boolean not_pv, int ply, int depth, int hashMove, int color, int hashScore, boolean cutnode) {
 
         // The window is lowered more for higher depths
@@ -685,7 +693,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
             }
 
             if (!improving) {
-                reduction+=lmrImprovingReduction;
+                reduction += lmrImprovingReduction;
             }
             reduction = AbstractHistory.clamp(reduction, 0, depth - 1);
 
@@ -939,16 +947,25 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         this.searchListener = searchListener;
     }
 
-    private boolean isImproving(int ply, boolean areWeInCheck) {
-        if (ply <= 2 || areWeInCheck) {
+    private boolean isImproving(int ply) {
+        int currScore = evalScore[ply];
+        // if we are in check or not deep enough, no improvement:
+        if (ply <= 2 || currScore == NO_HASH_EVAL) {
             return false;
         }
-        int currScore = evalScore[ply];
+        // if previous was not in check, use it to decide improvement:
         int prevScore = evalScore[ply - 2];
-        if (currScore == NO_HASH_EVAL && prevScore == NO_HASH_EVAL) {
-            return true;
+        if (prevScore != NO_HASH_EVAL) {
+            return currScore > prevScore;
         }
-        return currScore > prevScore;
-
+        // if previous 2 plys ago was not in check, use that to decide improvment:
+        if (ply >= 4) {
+            prevScore = evalScore[ply - 4];
+            if (prevScore != NO_HASH_EVAL) {
+                return currScore > prevScore;
+            }
+        }
+        // the two previous where in check, or we are not deep enough, so we have obviously improved:
+        return true;
     }
 }
