@@ -75,7 +75,7 @@ public class Benchmarks {
                 return new ExecResults<>(watch, results, e);
             }
             watch.stop();
-            measuredTime = watch.getDuration();
+            measuredTime = watch.getDurationMillis();
 
             if (measuredTime < lastMeasuredTime || lastMeasuredTime == 0) {
                 minWatch = watch;

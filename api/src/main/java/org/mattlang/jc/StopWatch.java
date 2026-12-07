@@ -5,44 +5,47 @@ import java.time.temporal.ChronoUnit;
 
 public class StopWatch {
 
-    private long start = System.currentTimeMillis();
+    public static final long MILLION = 1000_000L;
+    private long start = System.nanoTime();
     private long stop;
 
     public void start() {
-        start = System.currentTimeMillis();
+        start = System.nanoTime();
     }
 
     public void stop() {
-        stop = System.currentTimeMillis();
+        stop = System.nanoTime();
     }
 
-    public long getDuration() {
-        return stop - start;
+    public long getDurationMillis() {
+        return (stop - start) / MILLION;
     }
 
     @Override
     public String toString() {
-        Duration d = Duration.of(stop - start, ChronoUnit.MILLIS);
-        return d.toString();
+        return getDuration().toString();
     }
 
-    public long getCurrDuration() {
-        return System.currentTimeMillis() - start;
+    public Duration getDuration() {
+        return Duration.of(stop - start, ChronoUnit.NANOS);
     }
 
-    public String getFormattedDuration(){
-        Duration d = Duration.of(stop - start, ChronoUnit.MILLIS);
-        return formatDuration(d);
+    public long getCurrDurationMillis() {
+        return (System.nanoTime() - start) / MILLION;
     }
 
-    public String getFormattedCurrDuration(){
-        Duration d = Duration.of(getCurrDuration(), ChronoUnit.MILLIS);
+    public String getFormattedDuration() {
+        return formatDuration(getDuration());
+    }
+
+    public String getFormattedCurrDuration() {
+        Duration d = Duration.of(getCurrDurationMillis(), ChronoUnit.MILLIS);
         return formatDuration(d);
     }
 
     public static String formatDuration(Duration duration) {
 
-       int millis= duration.getNano()/1_000_000;
+        int millis = duration.getNano() / 1_000_000;
         long seconds = duration.getSeconds();
         long absSeconds = Math.abs(seconds);
         String positive = String.format(
@@ -57,14 +60,15 @@ public class StopWatch {
     private long lastTimeElapsedMeasure = 0;
 
     public boolean timeElapsed(int millis) {
-        long now = System.currentTimeMillis();
+        long nanos = millis * MILLION;
+        long now = System.nanoTime();
         if (lastTimeElapsedMeasure == 0) {
-            if (now - start > millis) {
+            if (now - start > nanos) {
                 lastTimeElapsedMeasure = now;
                 return true;
             }
         } else {
-            if (now - lastTimeElapsedMeasure > millis) {
+            if (now - lastTimeElapsedMeasure > nanos) {
                 lastTimeElapsedMeasure = now;
                 return true;
             }

@@ -39,7 +39,7 @@ public class BenchmarkResults<T> {
         this.name = name;
         this.watch = execResults.getWatch();
         this.execResult = execResults;
-        this.duration = watch.getDuration();
+        this.duration = watch.getDurationMillis();
         this.formattedDuration = watch.getFormattedDuration();
         this.stats = stats;
         if (testPosition != null) {

@@ -53,15 +53,15 @@ public class ProgressInfo {
 
         tooLessProgress = adjOfProgressInterval < 5;
 
-        long secondsOfProgressInterval = (stopWatch.getCurrDuration() - lastTime) / 1000;
+        long secondsOfProgressInterval = (stopWatch.getCurrDurationMillis() - lastTime) / 1000;
         if (secondsOfProgressInterval > 0) {
 
             adjPerHour = ((double) adjOfProgressInterval) / secondsOfProgressInterval * 60 * 60;
         }
         lastParamsAdjusted = progress.numParamAdjusted;
-        lastTime = stopWatch.getCurrDuration();
+        lastTime = stopWatch.getCurrDurationMillis();
 
-        long seconds = stopWatch.getCurrDuration() / 1000;
+        long seconds = stopWatch.getCurrDurationMillis() / 1000;
         if (seconds > 0) {
             overallAdjPerHour = ((double) progress.numParamAdjusted) / seconds * 60 * 60;
         }

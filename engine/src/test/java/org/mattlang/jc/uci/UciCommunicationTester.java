@@ -113,7 +113,7 @@ public class UciCommunicationTester {
 
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
-        while (stopWatch.getCurrDuration() < 5 * 100000) {
+        while (stopWatch.getCurrDurationMillis() < 5 * 100000) {
             Optional<String> optCmd = read();
             if (optCmd.isPresent()) {
                 String result = optCmd.get();
@@ -194,7 +194,7 @@ public class UciCommunicationTester {
         init();
         StopWatch stopWatch = new StopWatch();
         stopWatch.start();
-        while (stopWatch.getCurrDuration() < 5 * 1000) {
+        while (stopWatch.getCurrDurationMillis() < 5 * 1000) {
             Optional<String> readResult = read();
             if (readResult.isEmpty()) {
                 break;

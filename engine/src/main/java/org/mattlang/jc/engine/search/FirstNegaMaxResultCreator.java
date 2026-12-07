@@ -7,6 +7,8 @@ import org.mattlang.jc.engine.MoveList;
 import org.mattlang.jc.uci.GoParameter;
 import org.mattlang.jc.util.MoveValidator;
 
+import java.time.Duration;
+
 public class FirstNegaMaxResultCreator {
 
     private final MoveValidator moveValidator = new MoveValidator();
@@ -18,6 +20,6 @@ public class FirstNegaMaxResultCreator {
     }
 
     public IterativeRoundResult createFirstIRR(int workerNumber, GameState gameState, SearchParameter searchParams) {
-        return new IterativeRoundResult(workerNumber, createFirstNegaMaxResult(gameState, searchParams), new StopWatch());
+        return new IterativeRoundResult(workerNumber, createFirstNegaMaxResult(gameState, searchParams), Duration.ZERO);
     }
 }

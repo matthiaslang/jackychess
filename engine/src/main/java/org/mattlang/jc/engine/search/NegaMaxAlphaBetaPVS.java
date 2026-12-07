@@ -62,7 +62,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
      * predefined LMR reductions per depth and performed moves.
      */
     private static final int[][] LMR_TABLE = new int[64][64];
-    public static final int UPDATE_INTERVAL = 1000 * 3;
+    public static final long UPDATE_INTERVAL = 3L * 1_000_000_000;
     private static final int MAX_QUIESCENCE_TT_PLY = 64;
 
     public static final int TT_RESEARCH_MARGIN = 141;
@@ -725,13 +725,13 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         }
 
         // otherwise check if search time is over:
-        if (stopTime != 0 && System.currentTimeMillis() > stopTime) {
+        if (stopTime != 0 && System.nanoTime() > stopTime) {
             throw new TimeoutException();
         }
 
-        if (!isWorker && searchListener != null && nextUpdateTime != 0 && System.currentTimeMillis() > nextUpdateTime) {
+        if (searchListener != null && System.nanoTime() > nextUpdateTime) {
             updateListener();
-            nextUpdateTime = System.currentTimeMillis() + UPDATE_INTERVAL;
+            nextUpdateTime = System.nanoTime() + UPDATE_INTERVAL;
         }
     }
 
@@ -882,7 +882,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                 new SearchContext(legalMovesToSearch, optionalLastBestMove, stc, gameState, context, depth, alpha);
 
         this.stopTime = stopTime;
-        this.nextUpdateTime = System.currentTimeMillis() + UPDATE_INTERVAL;
+        this.nextUpdateTime = System.nanoTime() + UPDATE_INTERVAL;
 
         pvArray.reset();
         for (int i = 0; i < excludedMoves.length; i++) {

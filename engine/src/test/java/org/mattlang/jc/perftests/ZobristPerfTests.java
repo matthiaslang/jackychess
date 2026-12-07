@@ -55,7 +55,7 @@ public class ZobristPerfTests {
         System.out.println("zobrist time: " + zobristMeasure.toString());
         System.out.println("hash    time: " + hashMeasure.toString());
 
-        Assertions.assertThat(zobristMeasure.getDuration()).isLessThan(hashMeasure.getDuration());
+        Assertions.assertThat(zobristMeasure.getDurationMillis()).isLessThan(hashMeasure.getDurationMillis());
 
     }
 
@@ -96,7 +96,7 @@ public class ZobristPerfTests {
         System.out.println("zobrist time: " + zobristMeasure.toString());
         System.out.println("hash    time: " + hashMeasure.toString());
 
-        Assertions.assertThat(zobristMeasure.getDuration()).isLessThan(hashMeasure.getDuration());
+        Assertions.assertThat(zobristMeasure.getDurationMillis()).isLessThan(hashMeasure.getDurationMillis());
 
     }
 
