@@ -37,6 +37,15 @@ public final class DualMovePicker {
         badStart--;
     }
 
+    public void mergeBad() {
+        for (int i = badStart + 1; i < badIndex + 1; i++) {
+            scoredMoves[goodEnd] = scoredMoves[i];
+            goodEnd++;
+        }
+        this.badStart = MAX_MOVES - 1;
+        this.badIndex = MAX_MOVES - 1;
+    }
+
     public boolean hasNextGood() {
         return goodIndex < goodEnd;
     }

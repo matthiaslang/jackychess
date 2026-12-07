@@ -57,11 +57,9 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
 
     private final MoveList moveListGen = new MoveList();
 
+   // private final DualMovePicker pickerCapt = new DualMovePicker();
     private final DualMovePicker pickerCapt = new DualMovePicker();
-    private final MovePicker pickerGoodCapt = new MovePicker();
-    private final MovePicker pickerBadCapt = new MovePicker();
-    private final MovePicker pickerGoodQuiet = new MovePicker();
-    private final MovePicker pickerBadQuiet = new MovePicker();
+    private final DualMovePicker pickerQuiet = new DualMovePicker();
 
     private final PseudoLegalMoveGenerator generator = new PseudoLegalMoveGenerator();
 
@@ -146,9 +144,9 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         if (legalMovesToSearch != null && legalMovesToSearch.size() > 0) {
             stages = SINGLE_STATIC_STAGE;
             orderCalculator.prepareOrder(color, hashMove, parentMove, ply, board, captureMargin);
-            pickerGoodCapt.reset();
-            orderCalculator.scoreMoves(legalMovesToSearch, pickerGoodCapt, pickerGoodCapt);
-
+            pickerCapt.reset();
+            orderCalculator.scoreMoves(legalMovesToSearch, pickerCapt);
+            pickerCapt.mergeBad();
         }
         currStage = stages[stageIndex];
     }
@@ -183,14 +181,14 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     createCaptureSortOrders();
                     break;
                 case STAGE_GOOD_CAPTURES:
-                    if (sortToFrontSkippingFiltered(pickerGoodCapt)) {
+                    if (sortToFrontSkippingFilteredGood(pickerCapt)) {
                         return true;
                     }
                     nextStage();
 
                     break;
                 case STAGE_BAD_CAPTURES:
-                    if (sortToFrontSkippingFiltered(pickerBadCapt)) {
+                    if (sortToFrontSkippingFilteredBad(pickerCapt)) {
                         return true;
                     }
                     nextStage();
@@ -229,14 +227,14 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
 
                     break;
                 case STAGE_GOOD_QUIET:
-                    if (sortToFrontSkippingFiltered(pickerGoodQuiet)) {
+                    if (sortToFrontSkippingFilteredGood(pickerQuiet)) {
                         return true;
                     }
                     nextStage();
 
                     break;
                 case STAGE_BAD_QUIET:
-                    if (sortToFrontSkippingFiltered(pickerBadQuiet)) {
+                    if (sortToFrontSkippingFilteredBad(pickerQuiet)) {
                         return true;
                     }
                     nextStage();
@@ -256,9 +254,10 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     nextStage();
                     moveListGen.reset(color);
                     generator.generate(GenMode.QUIESCENCE, board, color, moveListGen);
-                    pickerGoodCapt.reset();
+                    pickerCapt.reset();
                     orderCalculator.prepareOrder(color, hashMove, parentMove, ply, board, captureMargin);
-                    orderCalculator.scoreCaptureMoves(moveListGen, pickerGoodCapt, pickerGoodCapt);
+                    orderCalculator.scoreCaptureMoves(moveListGen, pickerCapt);
+                    pickerCapt.mergeBad();
 
                     break;
             }
@@ -281,38 +280,39 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         return false;
     }
 
-    /**
-     * sorts the next move to front of the list, skipping all special handled
-     * moves like hashmove, killers, etc.
-     * this is used for stages handling quiet moves since there all special moves
-     * could be part of it.
-     *
-     * @param picker
-     * @return
-     */
-    private boolean sortToFrontSkippingFiltered(MovePicker picker) {
-        while (picker.hasNext()) {
-            theNextMove = picker.next();
+
+    private boolean sortToFrontSkippingFilteredGood(DualMovePicker picker) {
+        while (picker.hasNextGood()) {
+            theNextMove = picker.nextGood();
             if (isUnfilteredMove(theNextMove)) {
-                theNextOrder = picker.getOrder();
+                theNextOrder = picker.getCurrentOrder();
+                return true;
+            }
+        }
+        return false;
+    }
+    private boolean sortToFrontSkippingFilteredBad(DualMovePicker picker) {
+        while (picker.hasNextBad()) {
+            theNextMove = picker.nextBad();
+            if (isUnfilteredMove(theNextMove)) {
+                theNextOrder = picker.getCurrentOrder();
                 return true;
             }
         }
         return false;
     }
 
+
     private void createQuietSortOrders() {
-        pickerGoodQuiet.reset();
-        pickerBadQuiet.reset();
+        pickerQuiet.reset();
         orderCalculator.prepareOrder(color, hashMove, parentMove, ply, board, captureMargin);
-        orderCalculator.scoreQuietMoves(moveListGen, pickerGoodQuiet, pickerBadQuiet);
+        orderCalculator.scoreQuietMoves(moveListGen, pickerQuiet);
     }
 
     private void createCaptureSortOrders() {
-        pickerGoodCapt.reset();
-        pickerBadCapt.reset();
+        pickerCapt.reset();
         orderCalculator.prepareOrder(color, hashMove, parentMove, ply, board, captureMargin);
-        orderCalculator.scoreCaptureMoves(moveListGen, pickerGoodCapt, pickerBadCapt);
+        orderCalculator.scoreCaptureMoves(moveListGen, pickerCapt);
     }
 
     public MoveBoardIterator iterateMoves() {
