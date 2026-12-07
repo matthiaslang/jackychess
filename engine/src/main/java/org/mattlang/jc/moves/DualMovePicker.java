@@ -39,7 +39,7 @@ public final class DualMovePicker {
 
     public void mergeBad() {
         for (int i = badStart + 1; i < badIndex + 1; i++) {
-            scoredMoves[goodEnd] = scoredMoves[i];
+            scoredMoves[goodEnd & 255] = scoredMoves[i & 255];
             goodEnd++;
         }
         this.badStart = MAX_MOVES - 1;
