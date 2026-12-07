@@ -4,6 +4,7 @@ import lombok.Getter;
 import org.mattlang.jc.engine.Configurator;
 import org.mattlang.jc.engine.EvaluateFunction;
 import org.mattlang.jc.engine.sorting.OrderCalculator;
+import org.mattlang.jc.moves.EngineMoveList;
 import org.mattlang.jc.moves.StagedMoveIterationPreparer;
 
 import static org.mattlang.jc.Constants.MAX_PLY_INDEX;
@@ -23,6 +24,7 @@ public class SearchThreadContext {
      */
     private StagedMoveIterationPreparer[] moveIterationPreparers = new StagedMoveIterationPreparer[MAX_PLY_INDEX];
 
+    private final EngineMoveList engineMoveList = new EngineMoveList();
     @Getter
     private HistoryHeuristic historyHeuristic = new HistoryHeuristic();
 
@@ -70,7 +72,7 @@ public class SearchThreadContext {
 
     public void initMoveLists() {
         for (int i = 0; i < moveIterationPreparers.length; i++) {
-            moveIterationPreparers[i] = new StagedMoveIterationPreparer();
+            moveIterationPreparers[i] = new StagedMoveIterationPreparer(engineMoveList);
         }
     }
 

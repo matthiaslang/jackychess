@@ -17,7 +17,7 @@ import static org.mattlang.jc.moves.MoveImpl.*;
 import static org.mattlang.util.Assertions.assertFieldNum;
 import static org.mattlang.util.Assertions.assertFigureCodeOrEmpty;
 
-public final class MoveList {
+public final class MoveList implements MoveListCollector {
 
     private final int[] moves = new int[MAX_MOVES];
 

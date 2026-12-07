@@ -9,6 +9,7 @@ import org.mattlang.jc.engine.MoveList;
 import org.mattlang.jc.engine.search.*;
 import org.mattlang.jc.engine.see.SEE;
 import org.mattlang.jc.moves.DualMovePicker;
+import org.mattlang.jc.moves.EngineMoveList;
 import org.mattlang.jc.moves.MoveImpl;
 
 import static java.util.Objects.requireNonNull;
@@ -210,17 +211,17 @@ public final class OrderCalculator  {
      * @param moveList
      * @return
      */
-    public void scoreCaptureMoves(MoveList moveList, DualMovePicker picker) {
-        for (int i = 0; i < moveList.size(); i++) {
-            int moveInt = moveList.get(i);
+    public void scoreCaptureMoves(EngineMoveList moveList, DualMovePicker picker) {
+        for (int i = moveList.getGenerationStart(); i < moveList.getGenerationIndex(); i++) {
+            int moveInt = moveList.getMove(i);
             moveWrapper.fromLongEncoded(moveInt);
             calcOrderForCaptures(moveWrapper, picker);
         }
     }
 
-    public void scoreQuietMoves(MoveList moveList, DualMovePicker picker) {
-        for (int i = 0; i < moveList.size(); i++) {
-            int moveInt = moveList.get(i);
+    public void scoreQuietMoves(EngineMoveList moveList, DualMovePicker picker) {
+        for (int i = moveList.getGenerationStart(); i < moveList.getGenerationIndex(); i++) {
+            int moveInt = moveList.getMove(i);
             moveWrapper.fromLongEncoded(moveInt);
             calcOrderForQuiets(moveWrapper, picker);
         }

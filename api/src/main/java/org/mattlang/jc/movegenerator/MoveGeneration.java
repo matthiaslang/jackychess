@@ -16,13 +16,14 @@ import org.mattlang.jc.board.bitboard.BitChessBoard;
 import org.mattlang.jc.board.bitboard.BoardCastlings;
 import org.mattlang.jc.engine.MoveList;
 import org.mattlang.jc.moves.CastlingMove;
+import org.mattlang.jc.engine.MoveListCollector;
 
 /**
  * Bitboard move generation used in staged move generation.
  */
 public final class MoveGeneration {
 
-    public static void generateQuiets(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateQuiets(BoardRepresentation board, int side, MoveListCollector collector) {
 
         BitChessBoard bb = board.getBoard();
 
@@ -44,7 +45,7 @@ public final class MoveGeneration {
         generateCastlingMoves(board, board.getBoardCastlings(), side, collector);
     }
 
-    private static void genKingQuiets(int side, MoveList collector, BitChessBoard bb, long empty) {
+    private static void genKingQuiets(int side, MoveListCollector collector, BitChessBoard bb, long empty) {
         long kingBB = bb.getPieceSet(FT_KING, side);
         final int king = Long.numberOfTrailingZeros(kingBB);
 
@@ -52,7 +53,7 @@ public final class MoveGeneration {
         collector.genQuietMoves(FT_KING, king, quietMoves);
     }
 
-    private static void genKnightQuiets(int side, MoveList collector, BitChessBoard bb, long empty) {
+    private static void genKnightQuiets(int side, MoveListCollector collector, BitChessBoard bb, long empty) {
         long knightBB = bb.getPieceSet(FT_KNIGHT, side);
         while (knightBB != 0) {
             final int knight = Long.numberOfTrailingZeros(knightBB);
@@ -64,7 +65,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genQueenQuiets(int side, MoveList collector, BitChessBoard bb, long occupancy, long empty) {
+    private static void genQueenQuiets(int side, MoveListCollector collector, BitChessBoard bb, long occupancy, long empty) {
         long queenBB = bb.getPieceSet(FT_QUEEN, side);
         while (queenBB != 0) {
             final int queen = Long.numberOfTrailingZeros(queenBB);
@@ -76,7 +77,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genBishopQuiets(int side, MoveList collector, BitChessBoard bb, long occupancy, long empty) {
+    private static void genBishopQuiets(int side, MoveListCollector collector, BitChessBoard bb, long occupancy, long empty) {
         long bishopBB = bb.getPieceSet(FT_BISHOP, side);
         while (bishopBB != 0) {
             final int bishop = Long.numberOfTrailingZeros(bishopBB);
@@ -88,7 +89,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genRookQuiets(int side, MoveList collector, BitChessBoard bb, long occupancy, long empty) {
+    private static void genRookQuiets(int side, MoveListCollector collector, BitChessBoard bb, long occupancy, long empty) {
         long rookBB = bb.getPieceSet(FT_ROOK, side);
         while (rookBB != 0) {
             final int rook = Long.numberOfTrailingZeros(rookBB);
@@ -101,7 +102,7 @@ public final class MoveGeneration {
     }
 
     private static void generateCastlingMoves(BoardRepresentation board, BoardCastlings boardCastlings, int side,
-            MoveList collector) {
+            MoveListCollector collector) {
         switch (side) {
         case nWhite:
             addCheckCastling(board, boardCastlings.getCastlingWhiteLong(), collector);
@@ -115,13 +116,13 @@ public final class MoveGeneration {
         }
     }
 
-    private static void addCheckCastling(BoardRepresentation board, CastlingMove castlingMove, MoveList collector) {
+    private static void addCheckCastling(BoardRepresentation board, CastlingMove castlingMove, MoveListCollector collector) {
         if (castlingMove.getDef().check(board)) {
             collector.addCastlingMove(castlingMove);
         }
     }
 
-    public static void generateAttacks(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateAttacks(BoardRepresentation board, int side, MoveListCollector collector) {
 
         BitChessBoard bb = board.getBoard();
 
@@ -142,7 +143,7 @@ public final class MoveGeneration {
 
     }
 
-    private static void genKingAttacks(int side, MoveList collector, BitChessBoard bb, long opponentFigsMask) {
+    private static void genKingAttacks(int side, MoveListCollector collector, BitChessBoard bb, long opponentFigsMask) {
         long kingBB = bb.getPieceSet(FT_KING, side);
         final int king = Long.numberOfTrailingZeros(kingBB);
 
@@ -150,7 +151,7 @@ public final class MoveGeneration {
         genAttacks(collector, FT_KING, king, attacks, bb);
     }
 
-    private static void genKnightAttacks(int side, MoveList collector, BitChessBoard bb, long opponentFigsMask) {
+    private static void genKnightAttacks(int side, MoveListCollector collector, BitChessBoard bb, long opponentFigsMask) {
         long knightBB = bb.getPieceSet(FT_KNIGHT, side);
         while (knightBB != 0) {
             final int knight = Long.numberOfTrailingZeros(knightBB);
@@ -162,7 +163,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genQueenAttacks(int side, MoveList collector, BitChessBoard bb, long occupancy,
+    private static void genQueenAttacks(int side, MoveListCollector collector, BitChessBoard bb, long occupancy,
             long opponentFigsMask) {
         long queenBB = bb.getPieceSet(FT_QUEEN, side);
         while (queenBB != 0) {
@@ -175,7 +176,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genBishopAttacks(int side, MoveList collector, BitChessBoard bb, long occupancy,
+    private static void genBishopAttacks(int side, MoveListCollector collector, BitChessBoard bb, long occupancy,
             long opponentFigsMask) {
         long bishopBB = bb.getPieceSet(FT_BISHOP, side);
         while (bishopBB != 0) {
@@ -188,7 +189,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genRookAttacks(int side, MoveList collector, BitChessBoard bb, long occupancy,
+    private static void genRookAttacks(int side, MoveListCollector collector, BitChessBoard bb, long occupancy,
             long opponentFigsMask) {
         long rookBB = bb.getPieceSet(FT_ROOK, side);
         while (rookBB != 0) {
@@ -201,7 +202,7 @@ public final class MoveGeneration {
         }
     }
 
-    public static void genPawnCaptureMoves(BoardRepresentation bitBoard, MoveList collector, int side) {
+    public static void genPawnCaptureMoves(BoardRepresentation bitBoard, MoveListCollector collector, int side) {
         BitChessBoard bb = bitBoard.getBoard();
         long pawns = bb.getPieceSet(FT_PAWN, side);
 
@@ -250,7 +251,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genEnPassants(MoveList collector, long enPassantCaptureMask, int toOffset) {
+    private static void genEnPassants(MoveListCollector collector, long enPassantCaptureMask, int toOffset) {
         while (enPassantCaptureMask != 0) {
             final int fromIndex = Long.numberOfTrailingZeros(enPassantCaptureMask);
             collector.genEnPassant(fromIndex, fromIndex + toOffset);
@@ -258,7 +259,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genPawnMoves(BitChessBoard bb, long empty, MoveList collector, int side) {
+    private static void genPawnMoves(BitChessBoard bb, long empty, MoveListCollector collector, int side) {
         long pawns = bb.getPieceSet(FT_PAWN, side);
 
         if (side == nWhite) {
@@ -279,7 +280,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genPawnCaptures(MoveList collector, BitChessBoard bb, long targets, int offset) {
+    private static void genPawnCaptures(MoveListCollector collector, BitChessBoard bb, long targets, int offset) {
         while (targets != 0) {
             final int fromIndex = Long.numberOfTrailingZeros(targets);
             collector.genPawnMove(fromIndex, fromIndex + offset, bb.get(fromIndex + offset));
@@ -287,7 +288,7 @@ public final class MoveGeneration {
         }
     }
 
-    private static void genAttacks(MoveList collector, byte figType, int figPos, long captures, BitChessBoard bb) {
+    private static void genAttacks(MoveListCollector collector, byte figType, int figPos, long captures, BitChessBoard bb) {
         while (captures != 0) {
             final int toIndex = Long.numberOfTrailingZeros(captures);
             collector.genMove(figType, figPos, toIndex, bb.get(toIndex));
@@ -295,7 +296,7 @@ public final class MoveGeneration {
         }
     }
 
-    public static void genPawnQuietPromotions(BitChessBoard bb, MoveList collector, int side) {
+    public static void genPawnQuietPromotions(BitChessBoard bb, MoveListCollector collector, int side) {
         long pawns = bb.getPieceSet(FT_PAWN, side);
         long empty = ~(bb.getColorMask(nWhite) | bb.getColorMask(nBlack));
 
@@ -364,7 +365,7 @@ public final class MoveGeneration {
                | (getKingAttacs(s) & bb.getPieceSet(FT_KING));
     }
 
-    public static void generatePawnMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generatePawnMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long empty = ~bb.getPieces();
@@ -373,7 +374,7 @@ public final class MoveGeneration {
         genPawnCaptureMoves(board, collector, side);
     }
 
-    public static void generateRookMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateRookMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long opponentFigsMask = bb.getColorMask(Color.invert(side));
@@ -384,7 +385,7 @@ public final class MoveGeneration {
         genRookAttacks(side, collector, bb, occupancy, opponentFigsMask);
     }
 
-    public static void generateBishopMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateBishopMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long opponentFigsMask = bb.getColorMask(Color.invert(side));
@@ -396,7 +397,7 @@ public final class MoveGeneration {
         genBishopAttacks(side, collector, bb, occupancy, opponentFigsMask);
     }
 
-    public static void generateQueenMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateQueenMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long opponentFigsMask = bb.getColorMask(Color.invert(side));
@@ -409,7 +410,7 @@ public final class MoveGeneration {
 
     }
 
-    public static void generateKnightMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateKnightMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long opponentFigsMask = bb.getColorMask(Color.invert(side));
@@ -420,7 +421,7 @@ public final class MoveGeneration {
 
     }
 
-    public static void generateKingMoves(BoardRepresentation board, int side, MoveList collector) {
+    public static void generateKingMoves(BoardRepresentation board, int side, MoveListCollector collector) {
         BitChessBoard bb = board.getBoard();
 
         long opponentFigsMask = bb.getColorMask(Color.invert(side));
