@@ -57,6 +57,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
 
     private final MoveList moveListGen = new MoveList();
 
+    private final DualMovePicker pickerCapt = new DualMovePicker();
     private final MovePicker pickerGoodCapt = new MovePicker();
     private final MovePicker pickerBadCapt = new MovePicker();
     private final MovePicker pickerGoodQuiet = new MovePicker();
@@ -86,8 +87,8 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
      * Moves which should be filtered during collecting of moves (used in staged move generation).
      * 4 Places are needed: a hash move, two killers, and a counter move at most.
      */
-    private final int[] filterMoves = new int[4];
-    private int filterCount = 0;
+    private int filter0, filter1, filter2, filter3;
+
 
     @UciConfigParam
     private String stagesNormal;
@@ -104,7 +105,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
                         int ply, int hashMove, int parentMove, int captureMargin) {
 
-        filterCount = 0;
+        filter0 = filter1 = filter2 = filter3 = 0;
         this.stageIndex = 0;
         this.stc = stc;
         this.moveBoardIterator.setEvaluate(stc.getEvaluate());
@@ -130,7 +131,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     public void prepareFirstPly(SearchThreadContext stc, BoardRepresentation board, int color,
                                 MoveList legalMovesToSearch, int hashMove, int parentMove, int captureMargin) {
 
-        filterCount = 0;
+        filter0 = filter1 = filter2 = filter3 = 0;
         this.stageIndex = 0;
         this.stc = stc;
         this.moveBoardIterator.setEvaluate(stc.getEvaluate());
@@ -170,7 +171,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     if (hashMove != 0 && board.isvalidmove(color, hashMove)) {
                         theNextMove = hashMove;
                         theNextOrder = OrderCalculator.HASHMOVE_SCORE;
-                        addFilter(hashMove);
+                        filter0 = hashMove;
                         return true;
                     }
                     break;
@@ -198,6 +199,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                 case STAGE_KILLERS1:
                     nextStage();
                     if (isValidSpecialMove(getKiller(0))) {
+                        filter1 = getKiller(0);
                         theNextOrder = OrderCalculator.KILLER_SCORE;
                         return true;
                     }
@@ -205,6 +207,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                 case STAGE_KILLERS2:
                     nextStage();
                     if (isValidSpecialMove(getKiller(1))) {
+                        filter2 = getKiller(1);
                         theNextOrder = OrderCalculator.KILLER_SCORE;
                         return true;
                     }
@@ -213,6 +216,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     nextStage();
                     int counterMove = stc.getCounterMoveHeuristic().getCounter(color, parentMove);
                     if (isValidSpecialMove(counterMove)) {
+                        filter3 = counterMove;
                         theNextOrder = OrderCalculator.COUNTER_MOVE_SCORE;
                         return true;
                     }
@@ -272,7 +276,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     private boolean isValidSpecialMove(int specialMove) {
         if (specialMove != 0 && board.isvalidmove(color, specialMove) && isUnfilteredMove(specialMove)) {
             theNextMove = specialMove;
-            addFilter(specialMove);
             return true;
         }
         return false;
@@ -334,17 +337,11 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         }
     }
 
-    private boolean isUnfilteredMove(int aMove) {
-        for (int i = 0; i < filterCount; i++) {
-            if (filterMoves[i] == aMove) {
-                return false;
-            }
+    private boolean isUnfilteredMove(int move) {
+        if (move == filter0 || move == filter1 || move == filter2 || move == filter3) {
+            return false;
         }
         return true;
     }
 
-    private void addFilter(int filterMove) {
-        filterMoves[filterCount] = filterMove;
-        filterCount++;
-    }
 }
