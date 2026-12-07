@@ -31,7 +31,6 @@ public final class MoveBoardIterator implements MoveCursor, AutoCloseable {
 
     private int lastorder = Integer.MIN_VALUE;
 
-    private final MoveImpl currMoveObj = new MoveImpl("a1a2");
 
     /**
      * an optional evaluate function attribute. if set, the iterator keeps the doing/undoing of the evaluate function
@@ -117,37 +116,36 @@ public final class MoveBoardIterator implements MoveCursor, AutoCloseable {
             return false;
         }
         if (evaluate != null) {
-            evaluate.doMove(board, currMoveObj);
+            evaluate.doMove(board, currMove);
         }
-        board.domove(currMoveObj);
+        board.doMove(currMove);
         moveDone = true;
         return !Captures.canKingCaptured(board, siteToMove);
     }
 
     private void undoMove() {
         if (evaluate != null) {
-            evaluate.undoMove(board, currMoveObj);
+            evaluate.undoMove(board, currMove);
         }
-        board.undo(currMoveObj);
+        board.undoMove(currMove);
         moveDone = false;
     }
 
     private void doMove() {
         prepareNext();
         if (evaluate != null) {
-            evaluate.doMove(board, currMoveObj);
+            evaluate.doMove(board, currMove);
         }
-        board.domove(currMoveObj);
+        board.doMove(currMove);
         moveDone = true;
     }
 
     private void prepareNext() {
         currMove = moveIterator.next();
         orderOfCurrentMove = moveIterator.getOrder();
-        currMoveObj.fromLongEncoded(currMove);
 
         if (BuildConstants.ASSERTIONS) {
-            LOGGER.fine(" traversing move " + currMoveObj.toStr());
+            LOGGER.fine(" traversing move " + MoveToStringConverter.toStr(currMove));
             if (lastorder > orderOfCurrentMove) {
                 throw new IllegalStateException(
                         "last order: " + lastorder + " > curr order: " + orderOfCurrentMove);
@@ -163,12 +161,12 @@ public final class MoveBoardIterator implements MoveCursor, AutoCloseable {
 
     @Override
     public byte getPromotedFigureByte() {
-        return currMoveObj.getPromotedFigureByte();
+        return MoveImpl.getPromotedFigureByte(currMove);
     }
 
     @Override
     public byte getType() {
-        return currMoveObj.getType();
+        return MoveImpl.getType(currMove);
     }
 
     @Override
@@ -178,67 +176,67 @@ public final class MoveBoardIterator implements MoveCursor, AutoCloseable {
 
     @Override
     public boolean isCapture() {
-        return currMoveObj.isCapture();
+        return MoveImpl.isCapture(currMove);
     }
 
     @Override
     public boolean isPromotion() {
-        return currMoveObj.isPromotion();
+        return MoveImpl.isPromotion(currMove);
     }
 
     @Override
     public byte getBasicType() {
-        return currMoveObj.getBasicType();
+        return MoveImpl.getBasicType(currMove);
     }
 
     @Override
     public boolean isEnPassant() {
-        return currMoveObj.isEnPassant();
+        return MoveImpl.isEnPassant(currMove);
     }
 
     @Override
     public boolean isCastling() {
-        return currMoveObj.isCastling();
+        return MoveImpl.isCastling(currMove);
     }
 
     @Override
     public byte getCapturedFigure() {
-        return currMoveObj.getCapturedFigure();
+        return MoveImpl.getCapturedFigure(currMove);
     }
 
     @Override
     public Figure getPromotedFigure() {
-        return currMoveObj.getPromotedFigure();
+        return MoveImpl.getPromotedFigure(currMove);
     }
 
     @Override
     public boolean isQueenPromotion() {
-        return currMoveObj.isQueenPromotion();
+        return MoveImpl.isQueenPromotion(currMove);
     }
 
     @Override
     public byte getFigureType() {
-        return currMoveObj.getFigureType();
+        return MoveImpl.getFigureType(currMove);
     }
 
     @Override
     public int getFromIndex() {
-        return currMoveObj.getFromIndex();
+        return MoveImpl.getFromIndex(currMove);
     }
 
     @Override
     public int getToIndex() {
-        return currMoveObj.getToIndex();
+        return MoveImpl.getToIndex(currMove);
     }
 
     @Override
     public String toStr() {
-        return currMoveObj.toStr();
+        return MoveToStringConverter.toStr(currMove);
     }
 
     @Override
     public String toUCIString(BoardRepresentation board) {
-        return currMoveObj.toUCIString(board);
+        return MoveToStringConverter.toUCIString(currMove, board);
     }
 
     @Override

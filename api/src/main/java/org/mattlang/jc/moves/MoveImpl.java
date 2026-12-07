@@ -284,6 +284,9 @@ public final class MoveImpl implements Move {
         return typeToPromotedFigure[getSpecialType()];
     }
 
+    public static byte getPromotedFigureByte(int move) {
+        return typeToPromotedFigure[getSpecialType(move)];
+    }
     @Override
     public int getMoveInt() {
         return toLongEncoded();

@@ -495,6 +495,10 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
     }
 
     @Override
+    public void doMove(int move) {
+        domove(new MoveImpl(move));
+    }
+    @Override
     public void undo(Move move) {
 
         if (BuildConstants.ASSERTIONS) {
@@ -510,6 +514,10 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
         }
     }
 
+    @Override
+    public void undoMove(int move) {
+        undo(new MoveImpl(move));
+    }
     private void popHistory() {
         moveCounter--;
         castlingRights.setRights(historyCastling[moveCounter]);

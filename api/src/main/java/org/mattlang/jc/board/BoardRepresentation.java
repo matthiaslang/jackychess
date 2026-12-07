@@ -72,6 +72,9 @@ public interface BoardRepresentation {
 
     void undo(Move move);
 
+    void doMove(int move);
+
+    void undoMove(int move);
     void undoNullMove();
 
     void doNullMove();

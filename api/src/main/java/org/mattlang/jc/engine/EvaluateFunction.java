@@ -25,9 +25,9 @@ public interface EvaluateFunction {
     }
 
 
-    default void undoMove(BoardRepresentation board, Move currMoveObj) {
+    default void undoMove(BoardRepresentation board, int move) {
     }
 
-    default void doMove(BoardRepresentation board, Move currMoveObj) {
+    default void doMove(BoardRepresentation board, int move) {
     }
 }

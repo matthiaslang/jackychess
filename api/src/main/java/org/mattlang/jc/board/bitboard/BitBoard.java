@@ -427,15 +427,20 @@ public final class BitBoard implements BoardRepresentation {
 
     @Override
     public void domove(Move move) {
+        doMove(move.getMoveInt());
+    }
+
+    @Override
+    public void doMove(int imove) {
         if (BuildConstants.ASSERTIONS) {
             board.doAssertions();
         }
 
         pushHistory();
 
-        switch (move.getBasicType()) {
+        switch (MoveImpl.getBasicType(imove)) {
         case MoveImpl.NORMAL_MOVE:
-            move(move.getFigureType(), move.getFromIndex(), move.getToIndex(), move.getCapturedFigure());
+                move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), MoveImpl.getCapturedFigure(imove));
             break;
         case MoveImpl.CASTLING_MOVE:
             /**
@@ -443,7 +448,7 @@ public final class BitBoard implements BoardRepresentation {
              * We do this instead direkt moving, since this would not work in case of fisher random in all cases, e.g. when
              * just changing rook & king or when e.g. the king does not even move.
              */
-            CastlingMove castlingMove = getCastlingMove(move);
+                CastlingMove castlingMove = getCastlingMove(imove);
             byte rook = getFigureCode(castlingMove.getRookFrom());
             setEmpty(castlingMove.getRookFrom());
 
@@ -461,12 +466,12 @@ public final class BitBoard implements BoardRepresentation {
             resetEnPassant();
             break;
         case MoveImpl.ENPASSANT_MOVE:
-            move(move.getFigureType(), move.getFromIndex(), move.getToIndex(), (byte) 0);
-            set(getEnPassantCapturePos(move), FigureConstants.FT_EMPTY);
+                move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), (byte) 0);
+                set(getEnPassantCapturePos(imove), FigureConstants.FT_EMPTY);
             break;
         case MoveImpl.PROMOTION_MOVE:
-            move(move.getFigureType(), move.getFromIndex(), move.getToIndex(), move.getCapturedFigure());
-            set(move.getToIndex(), move.getPromotedFigureByte());
+                move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), MoveImpl.getCapturedFigure(imove));
+                set(MoveImpl.getToIndex(imove), MoveImpl.getPromotedFigureByte(imove));
             break;
 
         }
@@ -480,44 +485,53 @@ public final class BitBoard implements BoardRepresentation {
 
     @Override
     public void undo(Move move) {
+        undoMove(move.getMoveInt());
+
+    }
+
+    @Override
+    public void undoMove(int imove) {
 
         if (BuildConstants.ASSERTIONS) {
             board.doAssertions();
         }
 
-        long fromMask = 1L << move.getToIndex();
+        byte capturedFigure = MoveImpl.getCapturedFigure(imove);
+        int fromIndex = MoveImpl.getFromIndex(imove);
+        int toIndex = MoveImpl.getToIndex(imove);
+        long fromMask = 1L << toIndex;
         boolean isWhiteFigure = (board.getColorMask(nWhite) & fromMask) != 0;
 
-        byte figureType = move.getFigureType();
+        byte figureType = MoveImpl.getFigureType(imove);
 
-        switch (move.getBasicType()) {
+        switch (MoveImpl.getBasicType(imove)) {
         case MoveImpl.NORMAL_MOVE:
-            board.move(move.getToIndex(), move.getFromIndex(), figureType, isWhiteFigure ? nWhite : nBlack);
-            if (move.getCapturedFigure() != 0) {
-                board.setOnEmptyField(move.getToIndex(), move.getCapturedFigure());
+                board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
+                if (capturedFigure != 0) {
+                    board.setOnEmptyField(toIndex, capturedFigure);
             }
             break;
         case MoveImpl.ENPASSANT_MOVE:
-            board.move(move.getToIndex(), move.getFromIndex(), figureType, isWhiteFigure ? nWhite : nBlack);
+                board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
 
             // set the special en passant capture pos which we need to reset with the captured figure
-            board.set(getEnPassantCapturePos(move), move.getCapturedFigure());
+                board.set(getEnPassantCapturePos(imove), capturedFigure);
             break;
         case MoveImpl.PROMOTION_MOVE:
-            figureType = (byte) (move.getPromotedFigureByte() & MASK_OUT_COLOR);
+                figureType = (byte) (MoveImpl.getPromotedFigureByte(imove) & MASK_OUT_COLOR);
 
-            board.move(move.getToIndex(), move.getFromIndex(), figureType, isWhiteFigure ? nWhite : nBlack);
+                board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
 
-            if (move.getCapturedFigure() != 0) {
-                board.setOnEmptyField(move.getToIndex(), move.getCapturedFigure());
+                if (capturedFigure != 0) {
+                    board.setOnEmptyField(toIndex, capturedFigure);
             }
 
             byte pawn = isWhiteFigure ? Figure.W_Pawn.figureCode : Figure.B_Pawn.figureCode;
-            board.set(move.getFromIndex(), pawn);
+                board.set(fromIndex, pawn);
             break;
 
         case MoveImpl.CASTLING_MOVE:
-            CastlingMove castlingMove = getCastlingMove(move);
+                CastlingMove castlingMove = getCastlingMove(imove);
 
             /**
              * unset and set the figures to work properly in fischerandom when e.g king/rook switch or king is on identical position after castling
@@ -708,6 +722,9 @@ public final class BitBoard implements BoardRepresentation {
         return boardCastlings.getCastlingMove(move.getType());
     }
 
+    private CastlingMove getCastlingMove(int move) {
+        return boardCastlings.getCastlingMove(MoveImpl.getType(move));
+    }
     /**
      * For an en passant move this returns the position of the captured pawn.
      *
@@ -720,6 +737,14 @@ public final class BitBoard implements BoardRepresentation {
             return move.getToIndex() - 8;
         } else {
             return move.getToIndex() + 8;
+        }
+    }
+    private int getEnPassantCapturePos(int move) {
+        if (MoveImpl.getFromIndex(move) < MoveImpl.getToIndex(move)) {
+            // white en passant:
+            return MoveImpl.getToIndex(move) - 8;
+        } else {
+            return MoveImpl.getToIndex(move) + 8;
         }
     }
 }

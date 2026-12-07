@@ -17,7 +17,7 @@ public class NNUE implements EvaluateFunction {
     }
 
     @Override
-    public void doMove(BoardRepresentation board, Move move) {
+    public void doMove(BoardRepresentation board, int move) {
     }
 
     @Override
@@ -26,7 +26,7 @@ public class NNUE implements EvaluateFunction {
     }
 
     @Override
-    public void undoMove(BoardRepresentation board, Move currMoveObj) {
+    public void undoMove(BoardRepresentation board, int currMoveObj) {
 
     }
 

@@ -27,6 +27,14 @@ public class MoveToStringConverter {
         return coords;
     }
 
+    public static String toStr(int move) {
+        String coords = convert(MoveImpl.getFromIndex(move)) + convert(MoveImpl.getToIndex(move));
+        if (MoveImpl.isPromotion(move)) {
+            char figureChar = Character.toLowerCase(MoveImpl.getPromotedFigure(move).figureChar);
+            coords += figureChar;
+        }
+        return coords;
+    }
     public static String toUCIString(Move move, BoardRepresentation board) {
         String coords = convert(move.getFromIndex()) + convert(move.getToIndex());
         if (move.isPromotion()) {
