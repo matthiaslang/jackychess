@@ -1,23 +1,36 @@
 package org.mattlang.jc.engine.evaluation.parameval.functions;
 
-import java.util.Arrays;
-import java.util.stream.Collectors;
-
 import org.mattlang.jc.engine.evaluation.parameval.MgEgScore;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * A function which is backed by an array to lookup the values.
  */
 public final class ArrayFunction {
 
-    private final int[] funVals;
+    private final int[] sharedVals;
+    private final int offset;
+    private final int size;
 
     public ArrayFunction(int[] funVals) {
-        this.funVals = funVals;
+        this.sharedVals = funVals;
+        offset = 0;
+        size = funVals.length;
+    }
+
+    // Konstruktor für gepacktes Flat-Array
+    public ArrayFunction(int[] sharedVals, int offset, int size) {
+        Objects.checkFromIndexSize(offset, size, sharedVals.length);
+        this.sharedVals = sharedVals;
+        this.offset = offset;
+        this.size = size;
     }
 
     public int calc(int x) {
-        return funVals[x];
+        return sharedVals[offset + x];
     }
 
     public static ArrayFunction parse(String data) {
@@ -32,7 +45,7 @@ public final class ArrayFunction {
     }
 
     public String convertDataToString() {
-        return Arrays.stream(funVals)
+        return Arrays.stream(sharedVals, offset, offset + size)
                 .mapToObj(v -> String.format("%1$4s", v))
                 .collect(Collectors.joining(", "));
     }
@@ -42,11 +55,11 @@ public final class ArrayFunction {
     }
 
     public int getSize() {
-        return funVals.length;
+        return size;
     }
 
     public void setVal(int index, int val) {
-        funVals[index] = val;
+        sharedVals[offset + index] = val;
     }
 
     public static ArrayFunction combine(ArrayFunction funMG, ArrayFunction funEG) {
@@ -66,7 +79,7 @@ public final class ArrayFunction {
 
     /**
      * experimental: linear interpolates all values of the function.
-     *
+     * <p>
      * use apache commons math spline interpolation instead...!!!
      */
     public void linearInterpolate() {
@@ -89,5 +102,9 @@ public final class ArrayFunction {
         int y1 = calc(x1);
         int y2 = calc(x2);
         return y1 + (y2 - y1) / (x2 - x1) * (x - x1);
+    }
+
+    public int[] getRawArray() {
+        return Arrays.copyOfRange(sharedVals, offset, offset + size);
     }
 }
