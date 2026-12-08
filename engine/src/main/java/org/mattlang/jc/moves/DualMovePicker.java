@@ -2,6 +2,7 @@ package org.mattlang.jc.moves;
 
 
 import static org.mattlang.jc.Constants.MAX_MOVES;
+import static org.mattlang.jc.moves.EngineMoveList.SIZE_PICKER_ARRAY_MASK;
 
 /**
  * Stores Good and Bad moves in a single contiguous long[] array (packed: upper 32 bits = order, lower 32 bits = move).
@@ -71,21 +72,21 @@ public final class DualMovePicker {
                 throw new IndexOutOfBoundsException();
             }
             int bestIdx = start;
-            long best = arr[start];
+            long best = arr[start & SIZE_PICKER_ARRAY_MASK];
             for (int i = start + 1; i < end; i++) {
-                long curr = arr[i];
+                long curr = arr[i & SIZE_PICKER_ARRAY_MASK];
                 if (curr > best) {
                     best = curr;
                     bestIdx = i;
                 }
             }
             if (bestIdx != start) {
-                arr[bestIdx] = arr[start];
+                arr[bestIdx] = arr[start & SIZE_PICKER_ARRAY_MASK];
                 arr[start] = best;
             }
         }
 
-        currentScoredMove = arr[start];
+        currentScoredMove = arr[start & SIZE_PICKER_ARRAY_MASK];
         this.goodIndex = start + 1;
         return (int) currentScoredMove;
     }
@@ -104,21 +105,21 @@ public final class DualMovePicker {
                 throw new IndexOutOfBoundsException();
             }
             int bestIdx = start;
-            long best = arr[start];
+            long best = arr[start & SIZE_PICKER_ARRAY_MASK];
             for (int i = start - 1; i > end; i--) {
-                long curr = arr[i];
+                long curr = arr[i & SIZE_PICKER_ARRAY_MASK];
                 if (curr > best) {
                     best = curr;
                     bestIdx = i;
                 }
             }
             if (bestIdx != start) {
-                arr[bestIdx] = arr[start];
+                arr[bestIdx] = arr[start & SIZE_PICKER_ARRAY_MASK];
                 arr[start] = best;
             }
         }
 
-        currentScoredMove = arr[start];
+        currentScoredMove = arr[start & SIZE_PICKER_ARRAY_MASK];
         this.badIndex = start - 1;
         return (int) currentScoredMove;
     }

@@ -72,7 +72,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
 
     private int hashMove;
     private int color;
-    private int ply;
+    private final int ply;
     private int parentMove;
 
     private int captureMargin;
@@ -111,7 +111,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         this.board = board;
         this.hashMove = hashMove;
         this.color = color;
-        this.ply = ply;
         this.moveListStart = EngineMoveList.startIndex(ply);
         this.parentMove = parentMove;
         this.captureMargin = captureMargin;
