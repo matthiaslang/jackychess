@@ -13,10 +13,19 @@ public final class EngineMoveList implements MoveListCollector {
 
     // Einmalig beim Start des Such-Threads allokiert!
     public final int[] moves = new int[MAX_PLY * MAX_MOVES_PER_PLY];
+    public final long[] pickers = new long[2 * MAX_PLY * MAX_MOVES_PER_PLY];
 
     private int generationStart;
     private int generationIndex;
     private int sideToMove;
+
+    public long[] getPickers() {
+        return pickers;
+    }
+
+    public static int startIndexOfPicker(int ply, int no) {
+        return ply * MAX_MOVES_PER_PLY + MAX_MOVES_PER_PLY * MAX_PLY * (no - 1);
+    }
 
     // Berechnet den Start-Index für eine gegebene Suchtiefe (ply)
     public static int startIndex(int ply) {

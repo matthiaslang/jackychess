@@ -72,7 +72,7 @@ public class SearchThreadContext {
 
     public void initMoveLists() {
         for (int i = 0; i < moveIterationPreparers.length; i++) {
-            moveIterationPreparers[i] = new StagedMoveIterationPreparer(engineMoveList);
+            moveIterationPreparers[i] = new StagedMoveIterationPreparer(engineMoveList, i);
         }
     }
 

@@ -56,9 +56,8 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
 
     private final EngineMoveList engineMoveList;
 
-    // private final DualMovePicker pickerCapt = new DualMovePicker();
-    private final DualMovePicker pickerCapt = new DualMovePicker();
-    private final DualMovePicker pickerQuiet = new DualMovePicker();
+    private final DualMovePicker pickerCapt;
+    private final DualMovePicker pickerQuiet;
 
     private final PseudoLegalMoveGenerator generator = new PseudoLegalMoveGenerator();
 
@@ -91,11 +90,14 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     private String stagesNormal;
 
     public StagedMoveIterationPreparer() {
-        this(new EngineMoveList());
+        this(new EngineMoveList(), 0);
     }
 
-    public StagedMoveIterationPreparer(EngineMoveList engineMoveList) {
+    public StagedMoveIterationPreparer(EngineMoveList engineMoveList, int ply) {
+        this.ply = ply;
         this.engineMoveList = requireNonNull(engineMoveList);
+        pickerCapt = new DualMovePicker(engineMoveList, ply, 1);
+        pickerQuiet = new DualMovePicker(engineMoveList, ply, 2);
         ConfigValues.getConfigValues().registerConfigurableListeningObject(this);
     }
 
