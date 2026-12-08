@@ -1,6 +1,8 @@
 package org.mattlang.jc.moves;
 
 
+import java.util.Objects;
+
 import static org.mattlang.jc.Constants.MAX_MOVES;
 import static org.mattlang.jc.moves.EngineMoveList.SIZE_PICKER_ARRAY_MASK;
 
@@ -29,7 +31,8 @@ public final class DualMovePicker {
 
     public DualMovePicker(EngineMoveList engineMoveList, int ply, int no) {
         scoredMoves = engineMoveList.getPickers();
-        offset = engineMoveList.startIndexOfPicker(ply, no);
+        offset = EngineMoveList.startIndexOfPicker(ply, no);
+        Objects.checkFromIndexSize(offset, MAX_MOVES, scoredMoves.length);
     }
 
     public void reset() {
@@ -67,28 +70,27 @@ public final class DualMovePicker {
         final int start = this.goodIndex;
         final int end = this.goodEnd;
 
-        if (start < end - 1) {
-            if (start < 0 || end > arr.length) {
-                throw new IndexOutOfBoundsException();
-            }
-            int bestIdx = start;
-            long best = arr[start & SIZE_PICKER_ARRAY_MASK];
-            for (int i = start + 1; i < end; i++) {
-                long curr = arr[i & SIZE_PICKER_ARRAY_MASK];
-                if (curr > best) {
-                    best = curr;
-                    bestIdx = i;
-                }
-            }
-            if (bestIdx != start) {
-                arr[bestIdx] = arr[start & SIZE_PICKER_ARRAY_MASK];
-                arr[start] = best;
-            }
+        if (start < 0 || end > arr.length || start >= end) {
+            throw new IndexOutOfBoundsException();
         }
 
-        currentScoredMove = arr[start & SIZE_PICKER_ARRAY_MASK];
+        int bestIdx = start;
+        long best = arr[start]; // kein Check nötig!
+        for (int i = start + 1; i < end; i++) {
+            long curr = arr[i]; // kein Check und keine AND-Maske nötig!
+            if (curr > best) {
+                best = curr;
+                bestIdx = i;
+            }
+        }
+        if (bestIdx != start) {
+            arr[bestIdx] = arr[start];
+            arr[start] = best;
+        }
+
+        currentScoredMove = best;
         this.goodIndex = start + 1;
-        return (int) currentScoredMove;
+        return (int) best;
     }
 
     public boolean hasNextBad() {
@@ -97,31 +99,28 @@ public final class DualMovePicker {
 
     public int nextBad() {
         final long[] arr = this.scoredMoves;
-        final int start = this.badIndex; // läuft von 255 rückwärts bis badStart + 1
-        final int end = this.badStart;
-
-        if (start > end + 1) {
-            if (end < -1 || start >= arr.length) {
-                throw new IndexOutOfBoundsException();
-            }
-            int bestIdx = start;
-            long best = arr[start & SIZE_PICKER_ARRAY_MASK];
-            for (int i = start - 1; i > end; i--) {
-                long curr = arr[i & SIZE_PICKER_ARRAY_MASK];
-                if (curr > best) {
-                    best = curr;
-                    bestIdx = i;
-                }
-            }
-            if (bestIdx != start) {
-                arr[bestIdx] = arr[start & SIZE_PICKER_ARRAY_MASK];
-                arr[start] = best;
+// Vorwärts-Schleife von (badStart + 1) bis einschließlich badIndex:
+        final int first = this.badStart + 1;
+        final int last = this.badIndex;
+        if (first < 0 || last >= arr.length || first > last) {
+            throw new IndexOutOfBoundsException();
+        }
+        int bestIdx = last;
+        long best = arr[last];
+        for (int i = first; i < last; i++) {
+            long curr = arr[i];
+            if (curr > best) {
+                best = curr;
+                bestIdx = i;
             }
         }
-
-        currentScoredMove = arr[start & SIZE_PICKER_ARRAY_MASK];
-        this.badIndex = start - 1;
-        return (int) currentScoredMove;
+        if (bestIdx != last) {
+            arr[bestIdx] = arr[last];
+            arr[last] = best;
+        }
+        currentScoredMove = best;
+        this.badIndex = last - 1;
+        return (int) best;
     }
 
     public int getCurrentMove() {

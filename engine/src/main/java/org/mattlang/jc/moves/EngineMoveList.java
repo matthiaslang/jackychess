@@ -3,6 +3,7 @@ package org.mattlang.jc.moves;
 import org.mattlang.jc.Constants;
 import org.mattlang.jc.engine.MoveListCollector;
 
+import static org.mattlang.jc.Constants.MAX_PLY_INDEX;
 import static org.mattlang.jc.board.Color.nWhite;
 import static org.mattlang.jc.board.FigureConstants.*;
 import static org.mattlang.jc.moves.MoveImpl.*;
@@ -10,11 +11,11 @@ import static org.mattlang.jc.moves.MoveImpl.*;
 public final class EngineMoveList implements MoveListCollector {
     public static final int MAX_PLY = Constants.MAX_PLY;
     public static final int MAX_MOVES_PER_PLY = Constants.MAX_MOVES;
-    public static final int SIZE_PICKER_ARRAY = 2 * MAX_PLY * MAX_MOVES_PER_PLY;
+    public static final int SIZE_PICKER_ARRAY = 2 * MAX_PLY_INDEX * MAX_MOVES_PER_PLY;
     public static final int SIZE_PICKER_ARRAY_MASK = SIZE_PICKER_ARRAY - 1;
 
     // Einmalig beim Start des Such-Threads allokiert!
-    public final int[] moves = new int[MAX_PLY * MAX_MOVES_PER_PLY];
+    public final int[] moves = new int[MAX_PLY_INDEX * MAX_MOVES_PER_PLY];
     public final long[] pickers = new long[SIZE_PICKER_ARRAY];
 
     private int generationStart;
