@@ -2,7 +2,6 @@ package org.mattlang.jc.movegenerator;
 
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.engine.MoveList;
-import org.mattlang.jc.engine.MoveListCollector;
 
 /**
  * a "pseude legal" move generator.
@@ -33,7 +32,7 @@ public class PseudoLegalMoveGenerator {
      */
     public void generate(GenMode mode,
             BoardRepresentation board,
-            int side, MoveListCollector moveList) {
+            int side, MoveList moveList) {
 
         switch (mode) {
         case NORMAL:

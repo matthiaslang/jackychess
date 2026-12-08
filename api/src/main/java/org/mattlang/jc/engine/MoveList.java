@@ -17,7 +17,10 @@ import static org.mattlang.jc.moves.MoveImpl.*;
 import static org.mattlang.util.Assertions.assertFieldNum;
 import static org.mattlang.util.Assertions.assertFigureCodeOrEmpty;
 
-public final class MoveList implements MoveListCollector {
+public final class MoveList  {
+
+    private static final int MOVES_MASK = MAX_MOVES - 1; // 255
+
 
     public final int[] moves = new int[MAX_MOVES];
 
@@ -36,11 +39,15 @@ public final class MoveList implements MoveListCollector {
     }
 
     public void genQuietMoves(byte figType, int from, long quietTargets) {
+        final int[] m = this.moves;
+        int s = this.size;
         while (quietTargets != 0) {
             final int toIndex = Long.numberOfTrailingZeros(quietTargets);
-            genMove(figType, from, toIndex, (byte) 0);
+            m[s & MOVES_MASK] = createNormalMove(figType, from, toIndex, (byte) 0);
+            s++;
             quietTargets &= quietTargets - 1;
         }
+        this.size = s;
     }
 
     public static boolean isOnLastLine(int to) {
@@ -99,7 +106,7 @@ public final class MoveList implements MoveListCollector {
     }
 
     public void addMove(int aMove) {
-        moves[size] = aMove;
+        moves[size & MOVES_MASK] = aMove;
         size++;
     }
 

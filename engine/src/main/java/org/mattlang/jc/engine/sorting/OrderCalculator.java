@@ -195,8 +195,13 @@ public final class OrderCalculator {
      * @param moveList
      */
     public void scoreMoves(MoveList moveList, DualMovePicker picker) {
-        for (int i = 0; i < moveList.size(); i++) {
-            int moveInt = moveList.get(i);
+        final int[] moves = moveList.moves;
+        final int count = moveList.size();
+        if (count < 0 || count > moves.length) {
+            throw new IndexOutOfBoundsException();
+        }
+        for (int i = 0; i < count; i++) {
+            int moveInt = moves[i]; // JIT eliminiert den Bounds Check
             calcOrder(moveInt, picker);
         }
     }
