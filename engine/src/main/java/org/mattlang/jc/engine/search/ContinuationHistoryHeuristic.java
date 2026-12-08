@@ -56,6 +56,14 @@ public class ContinuationHistoryHeuristic extends AbstractHistory {
                 prevMove)][move.getFigureType()][move.getToIndex()];
     }
 
+    public int calcValue(int prevMove, int move, int colorIdx) {
+        if (prevMove == 0) {
+            return 0;
+        }
+        return posHistory[colorIdx][MoveImpl.getFigureType(prevMove)][MoveImpl.getToIndex(
+                prevMove)][MoveImpl.getFigureType(move)][MoveImpl.getToIndex(move)];
+    }
+
     public void updateBad(int color, int prevMove, Move move, int depth) {
         updateHist(color, prevMove, move, -calcBonus(depth));
     }

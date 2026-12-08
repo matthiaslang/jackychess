@@ -450,7 +450,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                     }
                     /** SEE Pruning*/
                     if (moveCursor.isCapture() && !moveCursor.isPromotion() && depth <= 6
-                            && SEE.see_ge(searchContext.getBoard(), moveCursor, -20 * depth * depth)) {
+                            && SEE.see_ge(searchContext.getBoard(), moveCursor.getMoveInt(), -20 * depth * depth)) {
                         statistics.seePruningCount++;
                         continue;
                     }
@@ -836,13 +836,13 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
                             continue;
                         }
 
-                        if (futilityBase <= alpha && !SEE.see_ge(searchContext.getBoard(), moveCursor, 1)) {
+                        if (futilityBase <= alpha && !SEE.see_ge(searchContext.getBoard(), moveCursor.getMoveInt(), 1)) {
                             statistics.deltaCutoffCount++;
                             continue;
                         }
 
                         // Do not search moves with bad enough SEE values
-                        if (!SEE.see_ge(searchContext.getBoard(), moveCursor, -95))
+                        if (!SEE.see_ge(searchContext.getBoard(), moveCursor.getMoveInt(), -95))
                             continue;
                     }
                 }

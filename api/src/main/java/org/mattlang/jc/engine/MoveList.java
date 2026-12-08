@@ -19,7 +19,7 @@ import static org.mattlang.util.Assertions.assertFigureCodeOrEmpty;
 
 public final class MoveList implements MoveListCollector {
 
-    private final int[] moves = new int[MAX_MOVES];
+    public final int[] moves = new int[MAX_MOVES];
 
     private int size = 0;
 

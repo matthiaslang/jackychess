@@ -78,7 +78,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     private int captureMargin;
     private SearchThreadContext stc;
     private Stage currStage;
-    private int moveListStart;
+
     /**
      * Moves which should be filtered during collecting of moves (used in staged move generation).
      * 4 Places are needed: a hash move, two killers, and a counter move at most.
@@ -111,7 +111,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         this.board = board;
         this.hashMove = hashMove;
         this.color = color;
-        this.moveListStart = EngineMoveList.startIndex(ply);
         this.parentMove = parentMove;
         this.captureMargin = captureMargin;
         this.orderCalculator = requireNonNull(stc.getOrderCalculator()); // maybe refactor this..
@@ -137,7 +136,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         this.board = board;
         this.hashMove = hashMove;
         this.color = color;
-        this.moveListStart = EngineMoveList.startIndex(ply);
         this.parentMove = parentMove;
         this.captureMargin = captureMargin;
         this.orderCalculator = requireNonNull(stc.getOrderCalculator()); // maybe refactor this..
@@ -177,8 +175,8 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                 case PREPARE_STAGE_GOOD_CAPTURES:
                     nextStage();
 
-                    engineMoveList.beginGeneration(moveListStart, color);
-                    MoveGeneration.generateAttacks(board, color, engineMoveList);
+                    engineMoveList.moveList.reset(color);
+                    MoveGeneration.generateAttacks(board, color, engineMoveList.moveList);
                     createCaptureSortOrders();
                     break;
                 case STAGE_GOOD_CAPTURES:
@@ -222,8 +220,8 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     break;
                 case PREPARE_STAGE_QUIET:
                     nextStage();
-                    engineMoveList.beginGeneration(moveListStart, color);
-                    MoveGeneration.generateQuiets(board, color, engineMoveList);
+                    engineMoveList.moveList.reset(color);
+                    MoveGeneration.generateQuiets(board, color, engineMoveList.moveList);
                     createQuietSortOrders();
 
                     break;
@@ -253,8 +251,8 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
                     break;
                 case PREPARE_STAGE_QUIESCENCE_REST:
                     nextStage();
-                    engineMoveList.beginGeneration(moveListStart, color);
-                    generator.generate(GenMode.QUIESCENCE, board, color, engineMoveList);
+                    engineMoveList.moveList.reset(color);
+                    generator.generate(GenMode.QUIESCENCE, board, color, engineMoveList.moveList);
                     pickerCapt.reset();
                     orderCalculator.prepareOrder(color, hashMove, parentMove, ply, board, captureMargin);
                     orderCalculator.scoreCaptureMoves(engineMoveList, pickerCapt);

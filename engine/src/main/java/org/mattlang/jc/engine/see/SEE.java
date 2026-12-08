@@ -9,6 +9,7 @@ import static org.mattlang.jc.moves.MoveImpl.NORMAL_MOVE;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.board.bitboard.BitChessBoard;
 import org.mattlang.jc.movegenerator.MoveGeneration;
+import org.mattlang.jc.moves.MoveImpl;
 
 public class SEE {
 
@@ -58,23 +59,23 @@ public class SEE {
      * @param threshold
      * @return
      */
-    public static boolean see_ge(BoardRepresentation bitBoard, Move m, int threshold) {
+    public static boolean see_ge(BoardRepresentation bitBoard, int m, int threshold) {
 
         //        assert(is_ok(m));
 
         // Only deal with normal moves, assume others pass a simple SEE
-        if (m.getBasicType() != NORMAL_MOVE) {
+        if (MoveImpl.getBasicType(m) != NORMAL_MOVE) {
             return 0 >= threshold;
         }
 
-        int posfrom = m.getFromIndex();
-        int posto = m.getToIndex();
+        int posfrom = MoveImpl.getFromIndex(m);
+        int posto = MoveImpl.getToIndex(m);
 
-        int swap = pieceValue[m.getCapturedFigure()] - threshold;
+        int swap = pieceValue[MoveImpl.getCapturedFigure(m)] - threshold;
         if (swap < 0)
             return false;
 
-        swap = pieceValue[m.getFigureType()] - swap;
+        swap = pieceValue[MoveImpl.getFigureType(m)] - swap;
         if (swap <= 0)
             return true;
 

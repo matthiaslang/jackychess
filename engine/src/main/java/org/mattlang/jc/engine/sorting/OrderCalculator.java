@@ -2,7 +2,6 @@ package org.mattlang.jc.engine.sorting;
 
 import lombok.Getter;
 import org.mattlang.jc.ConfigValues;
-import org.mattlang.jc.ConfigurationListener;
 import org.mattlang.jc.UciConfigParam;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.engine.MoveList;
@@ -16,7 +15,7 @@ import static java.util.Objects.requireNonNull;
 import static org.mattlang.jc.board.FigureConstants.MASK_OUT_COLOR;
 
 @Getter
-public final class OrderCalculator  {
+public final class OrderCalculator {
 
     public static final int O01 = 1 << 30;
     public static final int O02 = 1 << 29;
@@ -110,36 +109,35 @@ public final class OrderCalculator  {
      * <p>
      * then bad captures
      *
-     * @param m
      * @return
      */
-    private void calcOrder(MoveImpl m, int moveInt, DualMovePicker picker) {
+    private void calcOrder(int moveInt, DualMovePicker picker) {
         if (hashMove == moveInt) {
             picker.addGood(moveInt, HASHMOVE_SCORE);
-        } else if (m.isCapture()) {
-            calcOrderForCaptures(m, picker);
+        } else if (MoveImpl.isCapture(moveInt)) {
+            calcOrderForCaptures(moveInt, picker);
         } else if (killerMoves.isKiller(moveInt, ply)) {
             picker.addGood(moveInt, KILLER_SCORE);
-        } else if (m.isQueenPromotion()) {
+        } else if (MoveImpl.isQueenPromotion(moveInt)) {
             picker.addGood(moveInt, QUEEN_PROMOTION_SCORE);
-        } else if (m.isPromotion()) {
-            int score = MvvLva.calcMMVLVAShort(m);
+        } else if (MoveImpl.isPromotion(moveInt)) {
+            int score = MvvLva.calcMMVLVAShort(moveInt);
             score += BAD_CAPTURES_SCORE;
             picker.addBad(moveInt, score);
         } else if (getCounterMove() == moveInt) {
             picker.addGood(moveInt, COUNTER_MOVE_SCORE);
         } else {
-            calcOrderForQuiets(m, picker);
+            calcOrderForQuiets(moveInt, picker);
         }
     }
 
-    private void calcOrderForQuiets(MoveImpl m, DualMovePicker picker) {
-        if (m.isQueenPromotion()) {
-            picker.addGood(m.getMoveInt(), QUEEN_PROMOTION_SCORE);
-        } else if (m.isPromotion()) {
+    private void calcOrderForQuiets(int m, DualMovePicker picker) {
+        if (MoveImpl.isQueenPromotion(m)) {
+            picker.addGood(m, QUEEN_PROMOTION_SCORE);
+        } else if (MoveImpl.isPromotion(m)) {
             int score = MvvLva.calcMMVLVAShort(m);
             score += BAD_CAPTURES_SCORE;
-            picker.addBad(m.getMoveInt(), score);
+            picker.addBad(m, score);
         } else {
 
             int score = 0;
@@ -151,44 +149,43 @@ public final class OrderCalculator  {
 
             if ((heuristic != 0 || contHist != 0 || score != 0)
                     && (heuristic > heurLimit || contHist > contLimit || score > quietScoreLimit)) {
-                picker.addGood(m.getMoveInt(), score + HISTORY_SCORE);
+                picker.addGood(m, score + HISTORY_SCORE);
 
             } else {
-                picker.addBad(m.getMoveInt(), m.getFigureType() + QUIET);
+                picker.addBad(m, MoveImpl.getFigureType(m) + QUIET);
             }
         }
     }
 
     private static int[] MVVAUGMENT = {0, 100, 320, 330, 500, 900, 0};
 
-    private void calcOrderForCaptures(MoveImpl m, DualMovePicker picker) {
-        if (m.isQueenPromotion()) {
-            picker.addGood(m.getMoveInt(), QUEEN_PROMOTION_SCORE);
-        } else if (m.isCapture()) {
+    private void calcOrderForCaptures(int m, DualMovePicker picker) {
+        if (MoveImpl.isQueenPromotion(m)) {
+            picker.addGood(m, QUEEN_PROMOTION_SCORE);
+        } else if (MoveImpl.isCapture(m)) {
             int score = MvvLva.calcMMVLVAShort(m);
 
             int heuristic = captureHeuristic.calcValue(m, color);
 
             score += heuristic / 4;
 
-            int captFigType = m.getCapturedFigure() & MASK_OUT_COLOR;
+            int captFigType = MoveImpl.getCapturedFigure(m) & MASK_OUT_COLOR;
             score += MVVAUGMENT[captFigType];
 
             boolean goodSee = SEE.see_ge(board, m, captureMargin);
             if (goodSee) {
-                picker.addGood(m.getMoveInt(), score + GOOD_CAPTURES_SCORE);
+                picker.addGood(m, score + GOOD_CAPTURES_SCORE);
             } else {
-                picker.addBad(m.getMoveInt(), score + BAD_CAPTURES_SCORE);
+                picker.addBad(m, score + BAD_CAPTURES_SCORE);
             }
-        } else if (m.isPromotion()) {
+        } else if (MoveImpl.isPromotion(m)) {
             int score = MvvLva.calcMMVLVAShort(m);
-            picker.addBad(m.getMoveInt(), score + BAD_CAPTURES_SCORE);
+            picker.addBad(m, score + BAD_CAPTURES_SCORE);
         } else {
             throw new IllegalStateException("no capture!");
         }
     }
 
-    private final MoveImpl moveWrapper = new MoveImpl("a1a2");
 
     /**
      * scores all moves in the movelist  with usage of a order calculator.
@@ -200,8 +197,7 @@ public final class OrderCalculator  {
     public void scoreMoves(MoveList moveList, DualMovePicker picker) {
         for (int i = 0; i < moveList.size(); i++) {
             int moveInt = moveList.get(i);
-            moveWrapper.fromLongEncoded(moveInt);
-            calcOrder(moveWrapper, moveInt, picker);
+            calcOrder(moveInt, picker);
         }
     }
 
@@ -212,18 +208,28 @@ public final class OrderCalculator  {
      * @return
      */
     public void scoreCaptureMoves(EngineMoveList moveList, DualMovePicker picker) {
-        for (int i = moveList.getGenerationStart(); i < moveList.getGenerationIndex(); i++) {
-            int moveInt = moveList.getMove(i);
-            moveWrapper.fromLongEncoded(moveInt);
-            calcOrderForCaptures(moveWrapper, picker);
+        final int[] moves = moveList.moveList.moves; // oder moveList.getMovesArray()
+        final int start = 0;
+        final int end = moveList.moveList.size();
+        if (start < 0 || end > moves.length) {
+            throw new IndexOutOfBoundsException();
+        }
+        for (int i = start; i < end; i++) {
+            int moveInt = moves[i]; // JIT eliminiert den Bounds Check!
+            calcOrderForCaptures(moveInt, picker);
         }
     }
 
     public void scoreQuietMoves(EngineMoveList moveList, DualMovePicker picker) {
-        for (int i = moveList.getGenerationStart(); i < moveList.getGenerationIndex(); i++) {
-            int moveInt = moveList.getMove(i);
-            moveWrapper.fromLongEncoded(moveInt);
-            calcOrderForQuiets(moveWrapper, picker);
+        final int[] moves = moveList.moveList.moves; // oder moveList.getMovesArray()
+        final int start = 0;
+        final int end = moveList.moveList.size();
+        if (start < 0 || end > moves.length) {
+            throw new IndexOutOfBoundsException();
+        }
+        for (int i = start; i < end; i++) {
+            int moveInt = moves[i]; // JIT eliminiert den Bounds Check!
+            calcOrderForQuiets(moveInt, picker);
         }
     }
 

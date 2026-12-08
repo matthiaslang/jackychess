@@ -1,11 +1,11 @@
 package org.mattlang.jc.engine.search;
 
+import org.mattlang.jc.board.Move;
+import org.mattlang.jc.moves.MoveImpl;
+
 import static org.mattlang.jc.Constants.NUM_BOARD_FIELDS;
 import static org.mattlang.jc.board.FigureConstants.FT_ALL;
 import static org.mattlang.jc.board.FigureConstants.MASK_OUT_COLOR;
-
-import org.mattlang.jc.board.Move;
-import org.mattlang.jc.engine.MoveCursor;
 
 public class CaptureHeuristic extends AbstractHistory {
 
@@ -48,6 +48,11 @@ public class CaptureHeuristic extends AbstractHistory {
     public int calcValue(Move move, int colorIdx) {
         byte captFigType = (byte) (move.getCapturedFigure() & MASK_OUT_COLOR);
         return posHistory[colorIdx][move.getFigureType()][captFigType][move.getToIndex()];
+    }
+
+    public int calcValue(int move, int colorIdx) {
+        byte captFigType = (byte) (MoveImpl.getCapturedFigure(move) & MASK_OUT_COLOR);
+        return posHistory[colorIdx][MoveImpl.getFigureType(move)][captFigType][MoveImpl.getToIndex(move)];
     }
 
     public void updateBad(int color, Move move, int depth) {

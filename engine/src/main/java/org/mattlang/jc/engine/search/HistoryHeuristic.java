@@ -1,6 +1,7 @@
 package org.mattlang.jc.engine.search;
 
 import org.mattlang.jc.board.Move;
+import org.mattlang.jc.moves.MoveImpl;
 
 import static org.mattlang.jc.Constants.NUM_BOARD_FIELDS;
 
@@ -39,6 +40,9 @@ public class HistoryHeuristic extends AbstractHistory {
 
     public int calcValue(Move move, int colorIdx) {
         return posHistory[colorIdx][move.getFromIndex()][move.getToIndex()];
+    }
+    public int calcValue(int move, int colorIdx) {
+        return posHistory[colorIdx][MoveImpl.getFromIndex(move)][MoveImpl.getToIndex(move)];
     }
 
     public void updateBad(int color, Move move, int depth) {
