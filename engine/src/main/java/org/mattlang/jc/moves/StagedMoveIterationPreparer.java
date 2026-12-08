@@ -102,11 +102,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     }
 
     public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
-                       int hashMove, int parentMove) {
-        prepare(stc, mode, board, color,  hashMove, parentMove, 0);
-    }
-
-    public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
                        int hashMove, int parentMove, int captureMargin) {
 
         filter0 = filter1 = filter2 = filter3 = 0;
