@@ -51,7 +51,7 @@ public final class DualMovePicker {
 
     public void mergeBad() {
         for (int i = badStart + 1; i < badIndex + 1; i++) {
-            scoredMoves[goodEnd] = scoredMoves[i & 255];
+            scoredMoves[goodEnd] = scoredMoves[i & SIZE_PICKER_ARRAY_MASK];
             goodEnd++;
         }
         this.badStart = offset + MAX_MOVES - 1;
