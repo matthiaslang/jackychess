@@ -41,8 +41,9 @@ public class StagedMoveIterationPreparerTest {
         List<Tuple> movesRegular = getAllMoves(preparer);
         System.out.println(movesRegular);
 
-        StagedMoveIterationPreparer stagedPreparer = new StagedMoveIterationPreparer();
-        stagedPreparer.prepare(stc, GenMode.NORMAL, board, Color.WHITE.ordinal(), 1, hashMove, parentMove);
+        EngineMoveList engineMoveList=new EngineMoveList();
+        StagedMoveIterationPreparer stagedPreparer = new StagedMoveIterationPreparer(engineMoveList, 1);
+        stagedPreparer.prepare(stc, GenMode.NORMAL, board, Color.WHITE.ordinal(),  hashMove, parentMove);
         List<Tuple> moves = getAllMoves(stagedPreparer);
         System.out.println(moves);
 

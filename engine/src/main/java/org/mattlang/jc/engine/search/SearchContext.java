@@ -85,10 +85,10 @@ public final class SearchContext {
     private MoveList legalMovesToSearch = null;
 
     public SearchContext(MoveList legalMovesToSearch,
-            Move optionalLastBestMove,
-            SearchThreadContext stc, GameState gameState,
-            GameContext context,
-            int targetDepth, int alpha) {
+                         Move optionalLastBestMove,
+                         SearchThreadContext stc, GameState gameState,
+                         GameContext context,
+                         int targetDepth, int alpha) {
 
         this.stc = stc;
 
@@ -162,7 +162,7 @@ public final class SearchContext {
     }
 
     public void storeTT(int max, int alpha, int beta, int depth,
-            int move, int eval) {
+                        int move, int eval) {
         ttCache.storeTTEntry(board, max, alpha, beta, depth, move, eval);
     }
 
@@ -182,21 +182,21 @@ public final class SearchContext {
     }
 
     public MoveBoardIterator genQuiescenceMoves(int ply, int color, int hashMove,
-            int parentMove, int captureMargin) {
+                                                int parentMove, int captureMargin) {
         StagedMoveIterationPreparer preparer = stc.getMoveIterationPreparer(ply);
-        preparer.prepare(stc, QUIESCENCE, board, color, ply, hashMove, parentMove, captureMargin);
+        preparer.prepare(stc, QUIESCENCE, board, color, hashMove, parentMove, captureMargin);
         return preparer.iterateMoves();
     }
 
     public MoveBoardIterator genRegularMoves(int ply, int color, int hashMove,
-            int parentMove, int captureMargin) {
+                                             int parentMove, int captureMargin) {
         StagedMoveIterationPreparer preparer = stc.getMoveIterationPreparer(ply);
         if (ply == 1) {
             int bestMoveForSorting = optionalLastBestMove != 0 ? optionalLastBestMove : hashMove;
             preparer.prepareFirstPly(stc, board, color, legalMovesToSearch, bestMoveForSorting, parentMove,
                     captureMargin);
         } else {
-            preparer.prepare(stc, NORMAL, board, color, ply, hashMove, parentMove, captureMargin);
+            preparer.prepare(stc, NORMAL, board, color, hashMove, parentMove, captureMargin);
         }
         return preparer.iterateMoves();
     }
@@ -214,7 +214,7 @@ public final class SearchContext {
      * loosing side.
      * This is especial useful in endgames where caching of tt values could easily lead into repetition draw situations
      * unintentionally for the winning side.
-     *
+     * <p>
      * At the moment it seems we do not have to do special handling. the described situations lead from a general
      * wrong handling of keeping the move history in cloned boards. So at the moement we do simply return the weight of
      * 0.
@@ -237,8 +237,8 @@ public final class SearchContext {
 
 
     public void updateCutOffHeuristics(int ply, int depth, int color, int grandparentMove, int parentMove,
-            int bestMove,
-            MoveCursor moveCursor) {
+                                       int bestMove,
+                                       MoveCursor moveCursor) {
         if (!moveCursor.isCapture()) {
 
             historyHeuristic.update(color, moveCursor, depth);
@@ -272,7 +272,7 @@ public final class SearchContext {
 
     /**
      * Tries to find out if the side is not in zugzwang.
-     *
+     * <p>
      * This is just a simple approach which states that the side to move has non-pawn material, it doesn´t have
      * zugzwang....
      *
@@ -284,7 +284,7 @@ public final class SearchContext {
 
     /**
      * Tries to find out if the side is not in zugzwang.
-     *
+     * <p>
      * This is just a simple approach which states that the side to move has non-pawn material, it doesn´t have
      * zugzwang....
      *

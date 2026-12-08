@@ -26,7 +26,7 @@ public class TestTools {
         List<Tuple> moves = new ArrayList<>();
         try (iterator) {
             while (iterator.doNextValidMove()) {
-                moves.add(new Tuple(iterator.toStr(), mapDebugOrderStr(iterator.getOrder()), iterator.getOrder()));
+                moves.add(new Tuple(iterator.getMoveInt(), iterator.toStr(), mapDebugOrderStr(iterator.getOrder()), iterator.getOrder()));
             }
         }
         return moves;

@@ -102,12 +102,12 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
     }
 
     public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
-                        int ply, int hashMove, int parentMove) {
-        prepare(stc, mode, board, color, ply, hashMove, parentMove, 0);
+                       int hashMove, int parentMove) {
+        prepare(stc, mode, board, color,  hashMove, parentMove, 0);
     }
 
     public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
-                        int ply, int hashMove, int parentMove, int captureMargin) {
+                       int hashMove, int parentMove, int captureMargin) {
 
         filter0 = filter1 = filter2 = filter3 = 0;
         this.stageIndex = 0;
@@ -143,7 +143,6 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         this.board = board;
         this.hashMove = hashMove;
         this.color = color;
-        this.ply = 1;
         this.moveListStart = EngineMoveList.startIndex(ply);
         this.parentMove = parentMove;
         this.captureMargin = captureMargin;

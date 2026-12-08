@@ -5,6 +5,8 @@ import lombok.Data;
 @Data
 public class Tuple implements Comparable<Tuple>{
 
+    final int imove;
+
     final String move;
 
     final String orderStr;
