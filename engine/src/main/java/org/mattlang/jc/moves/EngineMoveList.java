@@ -27,7 +27,7 @@ public final class EngineMoveList implements MoveListCollector {
     }
 
     public static int startIndexOfPicker(int ply, int no) {
-        return ply * MAX_MOVES_PER_PLY + MAX_MOVES_PER_PLY * MAX_PLY * (no - 1);
+        return ((ply << 1) + (no - 1)) << 8; // Entspricht: (ply * 2 + (no - 1)) * 256
     }
 
     // Berechnet den Start-Index für eine gegebene Suchtiefe (ply)
@@ -60,7 +60,8 @@ public final class EngineMoveList implements MoveListCollector {
 
     @Override
     public void addMove(int move) {
-        moves[generationIndex++] = move;
+        moves[generationIndex & SIZE_PICKER_ARRAY_MASK] = move;
+        generationIndex++;
     }
 
     @Override
@@ -70,11 +71,15 @@ public final class EngineMoveList implements MoveListCollector {
 
     @Override
     public void genQuietMoves(byte figureType, int from, long quietTargets) {
+        final int[] m = this.moves;
+        int idx = this.generationIndex;
         while (quietTargets != 0) {
             int to = Long.numberOfTrailingZeros(quietTargets);
-            genMove(figureType, from, to, (byte) 0);
+            m[idx & SIZE_PICKER_ARRAY_MASK] = createNormalMove(figureType, from, to, (byte) 0);
+            idx++;
             quietTargets &= quietTargets - 1;
         }
+        this.generationIndex = idx;
     }
 
     @Override

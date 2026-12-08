@@ -4,7 +4,6 @@ package org.mattlang.jc.moves;
 import java.util.Objects;
 
 import static org.mattlang.jc.Constants.MAX_MOVES;
-import static org.mattlang.jc.moves.EngineMoveList.SIZE_PICKER_ARRAY_MASK;
 
 /**
  * Stores Good and Bad moves in a single contiguous long[] array (packed: upper 32 bits = order, lower 32 bits = move).
@@ -53,9 +52,10 @@ public final class DualMovePicker {
     }
 
     public void mergeBad() {
-        for (int i = badStart + 1; i < badIndex + 1; i++) {
-            scoredMoves[goodEnd] = scoredMoves[i & SIZE_PICKER_ARRAY_MASK];
-            goodEnd++;
+        int count = badIndex - badStart;
+        if (count > 0) {
+            System.arraycopy(scoredMoves, badStart + 1, scoredMoves, goodEnd, count);
+            goodEnd += count;
         }
         this.badStart = offset + MAX_MOVES - 1;
         this.badIndex = offset + MAX_MOVES - 1;
