@@ -1,11 +1,6 @@
 package org.mattlang.jc.board.bitboard;
 
-import static org.mattlang.jc.board.CastlingType.*;
-import static org.mattlang.jc.board.Color.*;
-import static org.mattlang.jc.board.FigureConstants.*;
-
-import java.util.Objects;
-
+import lombok.Getter;
 import org.mattlang.jc.BuildConstants;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.material.Material;
@@ -14,7 +9,11 @@ import org.mattlang.jc.moves.MoveImpl;
 import org.mattlang.jc.uci.FenParser;
 import org.mattlang.jc.zobrist.Zobrist;
 
-import lombok.Getter;
+import java.util.Objects;
+
+import static org.mattlang.jc.board.CastlingType.*;
+import static org.mattlang.jc.board.Color.*;
+import static org.mattlang.jc.board.FigureConstants.*;
 
 public final class BitBoard implements BoardRepresentation {
 
@@ -22,6 +21,7 @@ public final class BitBoard implements BoardRepresentation {
 
     public static final int NO_EN_PASSANT_OPTION = -1;
     public static final int MAXMOVES = 1024;
+    public static final int MAXMOVES_MASK = MAXMOVES - 1;
 
     @Getter
     private final BitChessBoard board;
@@ -40,11 +40,11 @@ public final class BitBoard implements BoardRepresentation {
     @Getter
     private Color siteToMove;
 
-    private int[] historyEp = new int[MAXMOVES];
-    private int[] historyMaterial = new int[MAXMOVES];
-    private long[] historyZobrist = new long[MAXMOVES];
-    private long[] historyPawnKingZobrist = new long[MAXMOVES];
-    private byte[] historyCastling = new byte[MAXMOVES];
+    private final int[] historyEp = new int[MAXMOVES];
+    private final int[] historyMaterial = new int[MAXMOVES];
+    private final long[] historyZobrist = new long[MAXMOVES];
+    private final long[] historyPawnKingZobrist = new long[MAXMOVES];
+    private final byte[] historyCastling = new byte[MAXMOVES];
 
     private int moveCounter = 0;
     /**
@@ -95,13 +95,10 @@ public final class BitBoard implements BoardRepresentation {
     }
 
     private void set(int pos, byte figureCode) {
-        byte oldFigure = board.get(pos);
-        board.set(pos, figureCode);
-        // remove from piece list, if this is a "override/capture" of this field:
+        byte oldFigure = board.set(pos, figureCode);
         if (oldFigure != FigureConstants.FT_EMPTY) {
             hashRemoveFig(pos, oldFigure);
         }
-        // add this piece to piece list:
         if (figureCode != FigureConstants.FT_EMPTY) {
             hashAddFig(pos, figureCode);
         }
@@ -129,13 +126,13 @@ public final class BitBoard implements BoardRepresentation {
      *
      * @param pos
      */
-    private void setEmpty(int pos) {
-        byte oldFigure = board.get(pos);
-        board.setEmpty(pos);
+    private byte setEmpty(int pos) {
+        byte oldFigure = board.setEmpty(pos);
         // remove from piece list, if this is a "override/capture" of this field:
         if (oldFigure != FigureConstants.FT_EMPTY) {
             hashRemoveFig(pos, oldFigure);
         }
+        return oldFigure;
     }
 
     /**
@@ -210,8 +207,8 @@ public final class BitBoard implements BoardRepresentation {
      */
     private void move(byte figType, int from, int to, byte capturedFigure) {
 
-        long fromMask = 1L << from;
-        boolean isWhiteFigure = (board.getColorMask(nWhite) & fromMask) != 0;
+        byte figCode = board.get(from);
+        boolean isWhiteFigure = (figCode & BLACK.code) == 0;
 
         // remove castling rights when rooks or kings are moved:
         if (castlingRights.hasAnyCastlings()) {
@@ -237,8 +234,6 @@ public final class BitBoard implements BoardRepresentation {
         }
 
         board.move(from, to, figType, isWhiteFigure ? nWhite : nBlack, capturedFigure);
-
-        byte figCode = (byte) (figType | (isWhiteFigure ? WHITE.code : BLACK.code));
 
         zobristMoveUpdate(figType, from, to, figCode, capturedFigure);
 
@@ -326,7 +321,7 @@ public final class BitBoard implements BoardRepresentation {
             return false;
         BitBoard bitBoard = (BitBoard) o;
         return enPassantMoveTargetPos == bitBoard.enPassantMoveTargetPos && board.equals(bitBoard.board)
-               && castlingRights.equals(bitBoard.castlingRights) && siteToMove == bitBoard.siteToMove;
+                && castlingRights.equals(bitBoard.castlingRights) && siteToMove == bitBoard.siteToMove;
     }
 
     @Override
@@ -340,9 +335,9 @@ public final class BitBoard implements BoardRepresentation {
         copied.zobristHash = Zobrist.hash(copied);
         copied.pawnKingZobristHash = Zobrist.hashPawnsAndKings(copied);
         copied.material.init(copied);
-        copied.historyCastling = historyCastling.clone();
-        copied.historyZobrist = historyZobrist.clone();
-        copied.historyEp = historyEp.clone();
+        System.arraycopy(historyCastling, 0, copied.historyCastling, 0, historyCastling.length);
+        System.arraycopy(historyZobrist, 0, copied.historyZobrist, 0, historyZobrist.length);
+        System.arraycopy(historyEp, 0, copied.historyEp, 0, historyEp.length);
         copied.boardCastlings.initFrom(boardCastlings);
         copied.moveCounter = moveCounter;
         copied.chess960 = chess960;
@@ -439,40 +434,55 @@ public final class BitBoard implements BoardRepresentation {
         pushHistory();
 
         switch (MoveImpl.getBasicType(imove)) {
-        case MoveImpl.NORMAL_MOVE:
+            case MoveImpl.NORMAL_MOVE:
                 move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), MoveImpl.getCapturedFigure(imove));
-            break;
-        case MoveImpl.CASTLING_MOVE:
-            /**
-             * do a castling move by unsetting the rook and the king, and then setting the rook/king again.
-             * We do this instead direkt moving, since this would not work in case of fisher random in all cases, e.g. when
-             * just changing rook & king or when e.g. the king does not even move.
-             */
+                break;
+            case MoveImpl.CASTLING_MOVE:
+                /**
+                 * do a castling move by unsetting the rook and the king, and then setting the rook/king again.
+                 * We do this instead direkt moving, since this would not work in case of fisher random in all cases, e.g. when
+                 * just changing rook & king or when e.g. the king does not even move.
+                 */
                 CastlingMove castlingMove = getCastlingMove(imove);
-            byte rook = getFigureCode(castlingMove.getRookFrom());
-            setEmpty(castlingMove.getRookFrom());
+                boolean isWhite = (siteToMove == WHITE);
 
-            Figure king = getFigure(castlingMove.getKingFrom());
-            setEmpty(castlingMove.getKingFrom());
+                byte rookCode = setEmpty(castlingMove.getRookFrom());
+                byte kingCode = setEmpty(castlingMove.getKingFrom());
+                setOnEmptyField(castlingMove.getRookTo(), rookCode);
+                setOnEmptyField(castlingMove.getKingTo(), kingCode);
 
-            setOnEmptyField(castlingMove.getRookTo(), rook);
-            setOnEmptyField(castlingMove.getKingTo(), king.figureCode);
-
-            if (king.color == WHITE) {
-                removeWhiteCastlingRights();
-            } else {
-                removeBlackCastlingRights();
-            }
-            resetEnPassant();
-            break;
-        case MoveImpl.ENPASSANT_MOVE:
+                if (isWhite) {
+                    removeWhiteCastlingRights();
+                } else {
+                    removeBlackCastlingRights();
+                }
+                resetEnPassant();
+                break;
+            case MoveImpl.ENPASSANT_MOVE:
                 move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), (byte) 0);
-                set(getEnPassantCapturePos(imove), FigureConstants.FT_EMPTY);
-            break;
-        case MoveImpl.PROMOTION_MOVE:
-                move(MoveImpl.getFigureType(imove), MoveImpl.getFromIndex(imove), MoveImpl.getToIndex(imove), MoveImpl.getCapturedFigure(imove));
-                set(MoveImpl.getToIndex(imove), MoveImpl.getPromotedFigureByte(imove));
-            break;
+                setEmpty(getEnPassantCapturePos(imove));
+                break;
+            case MoveImpl.PROMOTION_MOVE:
+                int fromIndex = MoveImpl.getFromIndex(imove);
+                int toIndex = MoveImpl.getToIndex(imove);
+                byte capturedFigure = MoveImpl.getCapturedFigure(imove);
+
+                // 1. Falls ein gegnerischer Turm auf seinem Startfeld geschlagen wird, Rochaderechte anpassen
+                if (castlingRights.hasAnyCastlings()) {
+                    if (capturedFigure == Figure.W_Rook.figureCode) {
+                        whiteRookCastlingCheck(toIndex);
+                    } else if (capturedFigure == Figure.B_Rook.figureCode) {
+                        blackRookCastlingCheck(toIndex);
+                    }
+                }
+
+                // 2. Bauern vom Startfeld entfernen & umgewandelte Figur direkt aufs Zielfeld setzen
+                // (aktualisiert Bitboards, Mailbox, Zobrist-Hash und Material in einem Rutsch)
+                setEmpty(fromIndex);
+                set(toIndex, MoveImpl.getPromotedFigureByte(imove));
+
+                resetEnPassant();
+                break;
 
         }
 
@@ -499,52 +509,48 @@ public final class BitBoard implements BoardRepresentation {
         byte capturedFigure = MoveImpl.getCapturedFigure(imove);
         int fromIndex = MoveImpl.getFromIndex(imove);
         int toIndex = MoveImpl.getToIndex(imove);
-        long fromMask = 1L << toIndex;
-        boolean isWhiteFigure = (board.getColorMask(nWhite) & fromMask) != 0;
+        boolean isWhiteFigure = (board.get(toIndex) & BLACK.code) == 0;
 
         byte figureType = MoveImpl.getFigureType(imove);
 
         switch (MoveImpl.getBasicType(imove)) {
-        case MoveImpl.NORMAL_MOVE:
+            case MoveImpl.NORMAL_MOVE:
                 board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
                 if (capturedFigure != 0) {
                     board.setOnEmptyField(toIndex, capturedFigure);
-            }
-            break;
-        case MoveImpl.ENPASSANT_MOVE:
+                }
+                break;
+            case MoveImpl.ENPASSANT_MOVE:
                 board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
 
-            // set the special en passant capture pos which we need to reset with the captured figure
-                board.set(getEnPassantCapturePos(imove), capturedFigure);
-            break;
-        case MoveImpl.PROMOTION_MOVE:
-                figureType = (byte) (MoveImpl.getPromotedFigureByte(imove) & MASK_OUT_COLOR);
-
-                board.move(toIndex, fromIndex, figureType, isWhiteFigure ? nWhite : nBlack);
-
+                // set the special en passant capture pos which we need to reset with the captured figure
+                board.setOnEmptyField(getEnPassantCapturePos(imove), capturedFigure);
+                break;
+            case MoveImpl.PROMOTION_MOVE:
+                // 1. Zielfeld zurücksetzen: entweder geschlagene Figur wiederherstellen oder leeren
                 if (capturedFigure != 0) {
-                    board.setOnEmptyField(toIndex, capturedFigure);
-            }
+                    board.set(toIndex, capturedFigure);
+                } else {
+                    board.setEmpty(toIndex);
+                }
 
-            byte pawn = isWhiteFigure ? Figure.W_Pawn.figureCode : Figure.B_Pawn.figureCode;
-                board.set(fromIndex, pawn);
-            break;
+                // 2. Bauern auf das Ausgangsfeld zurücksetzen (ist garantiert leer)
+                byte pawn = isWhiteFigure ? Figure.W_Pawn.figureCode : Figure.B_Pawn.figureCode;
+                board.setOnEmptyField(fromIndex, pawn);
+                break;
 
-        case MoveImpl.CASTLING_MOVE:
+            case MoveImpl.CASTLING_MOVE:
                 CastlingMove castlingMove = getCastlingMove(imove);
 
-            /**
-             * unset and set the figures to work properly in fischerandom when e.g king/rook switch or king is on identical position after castling
-             */
-            byte rook = getFigureCode(castlingMove.getRookTo());
-            board.setEmpty(castlingMove.getRookTo());
+                /**
+                 * unset and set the figures to work properly in fischerandom when e.g king/rook switch or king is on identical position after castling
+                 */
+                byte rook = board.setEmpty(castlingMove.getRookTo());
+                byte king = board.setEmpty(castlingMove.getKingTo());
 
-            byte king = getFigureCode(castlingMove.getKingTo());
-            board.setEmpty(castlingMove.getKingTo());
-
-            board.setOnEmptyField(castlingMove.getRookFrom(), rook);
-            board.setOnEmptyField(castlingMove.getKingFrom(), king);
-            break;
+                board.setOnEmptyField(castlingMove.getRookFrom(), rook);
+                board.setOnEmptyField(castlingMove.getKingFrom(), king);
+                break;
         }
 
         siteToMove = siteToMove.invert();
@@ -558,11 +564,12 @@ public final class BitBoard implements BoardRepresentation {
 
     private void popHistory() {
         moveCounter--;
-        castlingRights.setRights(historyCastling[moveCounter]);
-        enPassantMoveTargetPos = historyEp[moveCounter];
-        zobristHash = historyZobrist[moveCounter];
-        pawnKingZobristHash = historyPawnKingZobrist[moveCounter];
-        material.setMaterial(historyMaterial[moveCounter]);
+        final int idx = moveCounter & MAXMOVES_MASK; // eliminiert alle 5 Bounds Checks!
+        castlingRights.setRights(historyCastling[idx]);
+        enPassantMoveTargetPos = historyEp[idx];
+        zobristHash = historyZobrist[idx];
+        pawnKingZobristHash = historyPawnKingZobrist[idx];
+        material.setMaterial(historyMaterial[idx]);
     }
 
     @Override
@@ -584,11 +591,12 @@ public final class BitBoard implements BoardRepresentation {
     }
 
     private void pushHistory() {
-        historyCastling[moveCounter] = castlingRights.getRights();
-        historyEp[moveCounter] = enPassantMoveTargetPos;
-        historyMaterial[moveCounter] = material.getMaterial();
-        historyZobrist[moveCounter] = zobristHash;
-        historyPawnKingZobrist[moveCounter] = pawnKingZobristHash;
+        final int idx = moveCounter & MAXMOVES_MASK; // eliminiert alle 5 Bounds Checks!
+        historyCastling[idx] = castlingRights.getRights();
+        historyEp[idx] = enPassantMoveTargetPos;
+        historyMaterial[idx] = material.getMaterial();
+        historyZobrist[idx] = zobristHash;
+        historyPawnKingZobrist[idx] = pawnKingZobristHash;
         moveCounter++;
     }
 
@@ -646,8 +654,8 @@ public final class BitBoard implements BoardRepresentation {
             }
             long allPieces = board.getPieces();
             if (figureType == FT_BISHOP
-                || figureType == FT_ROOK
-                || figureType == FT_QUEEN) {
+                    || figureType == FT_ROOK
+                    || figureType == FT_QUEEN) {
                 if ((BB.IN_BETWEEN[from][to] & allPieces) != 0) {
                     return false;
                 }
@@ -725,6 +733,7 @@ public final class BitBoard implements BoardRepresentation {
     private CastlingMove getCastlingMove(int move) {
         return boardCastlings.getCastlingMove(MoveImpl.getType(move));
     }
+
     /**
      * For an en passant move this returns the position of the captured pawn.
      *
@@ -739,6 +748,7 @@ public final class BitBoard implements BoardRepresentation {
             return move.getToIndex() + 8;
         }
     }
+
     private int getEnPassantCapturePos(int move) {
         if (MoveImpl.getFromIndex(move) < MoveImpl.getToIndex(move)) {
             // white en passant:

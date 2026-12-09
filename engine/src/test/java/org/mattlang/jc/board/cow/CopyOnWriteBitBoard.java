@@ -1,13 +1,6 @@
 package org.mattlang.jc.board.cow;
 
-import static org.mattlang.jc.board.CastlingType.*;
-import static org.mattlang.jc.board.Color.*;
-import static org.mattlang.jc.board.FigureConstants.*;
-import static org.mattlang.jc.board.bitboard.BitBoard.FEN_START_POSITION;
-import static org.mattlang.jc.zobrist.Zobrist.isKingOrPawn;
-
-import java.util.Objects;
-
+import lombok.Getter;
 import org.mattlang.jc.BuildConstants;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.board.bitboard.BitChessBoard;
@@ -18,12 +11,18 @@ import org.mattlang.jc.moves.MoveImpl;
 import org.mattlang.jc.uci.FenParser;
 import org.mattlang.jc.zobrist.Zobrist;
 
-import lombok.Getter;
+import java.util.Objects;
+
+import static org.mattlang.jc.board.CastlingType.*;
+import static org.mattlang.jc.board.Color.*;
+import static org.mattlang.jc.board.FigureConstants.*;
+import static org.mattlang.jc.board.bitboard.BitBoard.FEN_START_POSITION;
+import static org.mattlang.jc.zobrist.Zobrist.isKingOrPawn;
 
 /**
  * Example Board variant which does "copy on write" on doMoves and on undoMove it just switches
  * back to the previous state.
- *
+ * <p>
  * It seem to work, however there is are no speed benefits. The only benefit might be simpler undo logic.
  */
 public final class CopyOnWriteBitBoard implements BoardRepresentation {
@@ -81,7 +80,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
     }
 
     public CopyOnWriteBitBoard(BitChessBoard board, CastlingRights castlingRights, int enPassantMoveTargetPos,
-            Color siteToMove) {
+                               Color siteToMove) {
         for (int i = 0; i < historyBoard.length; i++) {
             historyBoard[i] = new BitChessBoard();
         }
@@ -151,8 +150,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
      * @param pos
      */
     private void setEmpty(int pos) {
-        byte oldFigure = board.get(pos);
-        board.setEmpty(pos);
+        byte oldFigure = board.setEmpty(pos);
         // remove from piece list, if this is a "override/capture" of this field:
         if (oldFigure != FigureConstants.FT_EMPTY) {
             hashRemoveFig(pos, oldFigure);
@@ -300,7 +298,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
         zobristHash = Zobrist.updateCastling(zobristHash, getCastlingRights());
     }
 
-    private void whiteRookCastlingCheck(int pos){
+    private void whiteRookCastlingCheck(int pos) {
         if (pos == boardCastlings.getCastlingWhiteLong().getRookFrom()) {
             zobristHash = Zobrist.updateCastling(zobristHash, getCastlingRights());
             castlingRights.removeRight(WHITE_LONG);
@@ -312,7 +310,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
         }
     }
 
-    private void blackRookCastlingCheck(int pos){
+    private void blackRookCastlingCheck(int pos) {
         if (pos == boardCastlings.getCastlingBlackLong().getRookFrom()) {
             zobristHash = Zobrist.updateCastling(zobristHash, getCastlingRights());
             castlingRights.removeRight(BLACK_LONG);
@@ -498,6 +496,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
     public void doMove(int move) {
         domove(new MoveImpl(move));
     }
+
     @Override
     public void undo(Move move) {
 
@@ -518,6 +517,7 @@ public final class CopyOnWriteBitBoard implements BoardRepresentation {
     public void undoMove(int move) {
         undo(new MoveImpl(move));
     }
+
     private void popHistory() {
         moveCounter--;
         castlingRights.setRights(historyCastling[moveCounter]);

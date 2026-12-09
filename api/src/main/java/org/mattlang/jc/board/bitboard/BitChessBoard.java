@@ -1,21 +1,21 @@
 package org.mattlang.jc.board.bitboard;
 
+import org.mattlang.jc.BuildConstants;
+import org.mattlang.jc.board.*;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import static java.lang.Character.isDigit;
 import static java.lang.System.arraycopy;
 import static java.util.stream.Collectors.joining;
 import static org.mattlang.jc.board.Color.*;
 import static org.mattlang.jc.board.FigureConstants.*;
 
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import org.mattlang.jc.BuildConstants;
-import org.mattlang.jc.board.*;
-
 /**
  * The chess board as bit board implementation.
- *
+ * <p>
  * Encapsulates a bit board representation via 64 field access (as in existing 64 byte representation).
  * Of course this needs then step-by-step been refactored to make real use of all the bitboard benefits.
  */
@@ -23,22 +23,53 @@ public final class BitChessBoard {
 
     public static final int INSERT_START_POS = (7 - 0) * 8 + 0;
 
-    /**
-     * contains the bit masks for the colors (white and black figures).
-     */
-    private long[] colorBB = new long[Color.values().length];
+    private final long[] colorBB = new long[2];
+    private final long[] pieceBB = new long[FT_ALL];
 
-    /**
-     * contains the bit masks for each piece type indexed by their figure type. 0 index is empty and unused.
-     */
-    private long[] pieceBB = new long[FT_ALL];
+    // 64 Bytes = passt exakt in EINE einzige L1-Cache-Line!
+    private final byte[] mailbox = new byte[64];
 
     public BitChessBoard() {
+        // mailbox ist in Java automatisch mit 0 (FT_EMPTY) initialisiert
     }
 
+    /**
+     * Copy-Konstruktor: kopiert Bitboards und Mailbox per schnellem System.arraycopy.
+     */
+    private BitChessBoard(BitChessBoard source) {
+        System.arraycopy(source.colorBB, 0, this.colorBB, 0, 2);
+        System.arraycopy(source.pieceBB, 0, this.pieceBB, 0, FT_ALL);
+        System.arraycopy(source.mailbox, 0, this.mailbox, 0, 64);
+    }
+
+    /**
+     * Falls du ein BitChessBoard aus rohen Bitboards erzeugst, wird die Mailbox einmalig daraus aufgebaut:
+     */
     public BitChessBoard(long[] colorBB, long[] pieceBB) {
-        this.colorBB = colorBB;
-        this.pieceBB = pieceBB;
+        System.arraycopy(colorBB, 0, this.colorBB, 0, 2);
+        System.arraycopy(pieceBB, 0, this.pieceBB, 0, FT_ALL);
+        rebuildMailboxFromBitboards();
+    }
+
+    private void rebuildMailboxFromBitboards() {
+        Arrays.fill(mailbox, FT_EMPTY);
+        for (int color = 0; color < 2; color++) {
+            byte colorCode = (color == nWhite) ? Color.WHITE.code : Color.BLACK.code;
+            long cMask = colorBB[color];
+            for (int ft = FT_PAWN; ft < FT_ALL; ft++) {
+                long bb = pieceBB[ft] & cMask;
+                byte figCode = (byte) (colorCode + ft);
+                while (bb != 0) {
+                    int sq = Long.numberOfTrailingZeros(bb);
+                    mailbox[sq & 63] = figCode;
+                    bb &= bb - 1;
+                }
+            }
+        }
+    }
+
+    public BitChessBoard copy() {
+        return new BitChessBoard(this);
     }
 
     public long getPieceSet(int pt) {
@@ -122,32 +153,30 @@ public final class BitChessBoard {
         return colorBB[color];
     }
 
-    public void set(int i, byte figureCode) {
-        long posMask = 1L << i;
+    public byte set(int i, byte figureCode) {
+        final int sq = i & 63;
+        final long posMask = 1L << sq;
+        final long invPosMask = ~posMask;
 
-        long invPosMask = ~posMask;
-        if (figureCode == FigureConstants.FT_EMPTY) {
-            colorBB[nWhite] &= invPosMask;
-            colorBB[nBlack] &= invPosMask;
-            for (int figType = FT_PAWN; figType < FT_ALL; figType++) {
-                pieceBB[figType] &= invPosMask;
-            }
-        } else {
-            int colorIdx = ((figureCode & BLACK.code) == BLACK.code) ? nBlack : nWhite;
-            int otherColor = colorIdx == nWhite ? nBlack : nWhite;
-            byte figType = (byte) (figureCode & MASK_OUT_COLOR);
-            colorBB[colorIdx] |= posMask;
-            colorBB[otherColor] &= invPosMask;
-
-            for (int ft = FT_PAWN; ft < FT_ALL; ft++) {
-                if (ft == figType) {
-                    pieceBB[ft] |= posMask;
-                } else {
-                    pieceBB[ft] &= invPosMask;
-                }
-            }
+        // 1. Alte Figur (falls vorhanden) gezielt ohne Schleife löschen:
+        byte oldFig = mailbox[sq];
+        if (oldFig != FT_EMPTY) {
+            int oldColor = ((oldFig & BLACK.code) == BLACK.code) ? nBlack : nWhite;
+            int oldType = oldFig & MASK_OUT_COLOR;
+            colorBB[oldColor] &= invPosMask;
+            pieceBB[oldType] &= invPosMask;
         }
 
+        // 2. Neue Figur setzen:
+        mailbox[sq] = figureCode;
+        if (figureCode != FT_EMPTY) {
+            int colorIdx = ((figureCode & BLACK.code) == BLACK.code) ? nBlack : nWhite;
+            int figType = figureCode & MASK_OUT_COLOR;
+            colorBB[colorIdx] |= posMask;
+            pieceBB[figType] |= posMask;
+        }
+
+        return oldFig;
     }
 
     /**
@@ -155,13 +184,18 @@ public final class BitChessBoard {
      *
      * @param i
      */
-    public void setEmpty(int i) {
-        long invPosMask = ~(1L << i);
-        colorBB[nWhite] &= invPosMask;
-        colorBB[nBlack] &= invPosMask;
-        for (int figType = FT_PAWN; figType < FT_ALL; figType++) {
-            pieceBB[figType] &= invPosMask;
+    public byte setEmpty(int i) {
+        final int sq = i & 63;
+        byte oldFig = mailbox[sq];
+        if (oldFig != FT_EMPTY) {
+            long invPosMask = ~(1L << sq);
+            int oldColor = ((oldFig & BLACK.code) == BLACK.code) ? nBlack : nWhite;
+            int oldType = oldFig & MASK_OUT_COLOR;
+            colorBB[oldColor] &= invPosMask;
+            pieceBB[oldType] &= invPosMask;
+            mailbox[sq] = FT_EMPTY;
         }
+        return oldFig;
     }
 
     /**
@@ -174,14 +208,20 @@ public final class BitChessBoard {
      * @param figureCode
      */
     public void setOnEmptyField(int i, byte figureCode) {
-        long posMask = 1L << i;
+        final int sq = i & 63;
+        long posMask = 1L << sq;
         int colorIdx = ((figureCode & BLACK.code) == BLACK.code) ? nBlack : nWhite;
-        byte figType = (byte) (figureCode & MASK_OUT_COLOR);
+        int figType = figureCode & MASK_OUT_COLOR;
         colorBB[colorIdx] |= posMask;
         pieceBB[figType] |= posMask;
+        mailbox[sq] = figureCode;
     }
 
     public byte get(int i) {
+        return mailbox[i & 63];
+    }
+
+    public byte getOld(int i) {
         long posMask = 1L << i;
         byte colorOffset;
         if ((colorBB[nWhite] & posMask) != 0) {
@@ -201,6 +241,10 @@ public final class BitChessBoard {
     }
 
     public byte getFigType(int i) {
+        return (byte) (mailbox[i & 63] & MASK_OUT_COLOR);
+    }
+
+    public byte getFigTypeOld(int i) {
         long posMask = 1L << i;
 
         for (int figType = FT_PAWN; figType < FT_ALL; figType++) {
@@ -228,10 +272,6 @@ public final class BitChessBoard {
         return result;
     }
 
-    public BitChessBoard copy() {
-        return new BitChessBoard(colorBB.clone(), pieceBB.clone());
-    }
-
     public static String toStrBoard(long bb) {
         return BB.toStrBoard(bb);
     }
@@ -242,17 +282,23 @@ public final class BitChessBoard {
 
     public void move(int from, int to, byte figType, int color, byte capturedPiece) {
 
-        long fromBB = 1L << from;
-        long toBB = 1L << to;
-        long fromToBB = fromBB ^ toBB; // |+
-        pieceBB[figType] ^= fromToBB;   // update piece bitboard
-        colorBB[color] ^= fromToBB;   // update white or black color bitboard
+        final int f = from & 63;
+        final int t = to & 63;
+
+        long fromToBB = (1L << f) ^ (1L << t);
+        pieceBB[figType] ^= fromToBB;
+        colorBB[color] ^= fromToBB;
 
         if (capturedPiece != 0) {
             byte cPiece = (byte) (capturedPiece & MASK_OUT_COLOR);
-            pieceBB[cPiece] ^= toBB;       // reset the captured piece
-            colorBB[opponentColor(color)] ^= toBB;       // update color bitboard by captured piece
+            pieceBB[cPiece] ^= (1L << t);
+            colorBB[opponentColor(color)] ^= (1L << t);
         }
+
+        // Mailbox aktualisieren (2 Bytes in derselben L1-Cache-Line):
+        byte movedFig = mailbox[f];
+        mailbox[f] = FT_EMPTY;
+        mailbox[t] = movedFig;
 
         if (BuildConstants.ASSERTIONS) {
             doAssertions();
@@ -261,11 +307,16 @@ public final class BitChessBoard {
 
     public void move(int from, int to, byte figType, int color) {
 
-        long fromBB = 1L << from;
-        long toBB = 1L << to;
-        long fromToBB = fromBB ^ toBB; // |+
-        pieceBB[figType] ^= fromToBB;   // update piece bitboard
-        colorBB[color] ^= fromToBB;   // update white or black color bitboard
+        final int f = from & 63;
+        final int t = to & 63;
+
+        long fromToBB = (1L << f) ^ (1L << t);
+        pieceBB[figType] ^= fromToBB;
+        colorBB[color] ^= fromToBB;
+
+        byte movedFig = mailbox[f];
+        mailbox[f] = FT_EMPTY;
+        mailbox[t] = movedFig;
 
         if (BuildConstants.ASSERTIONS) {
             doAssertions();
@@ -273,7 +324,7 @@ public final class BitChessBoard {
     }
 
     private int opponentColor(int color) {
-        return color == nWhite ? nBlack : nWhite;
+        return color ^ 1;
     }
 
     public long getPieces() {
@@ -325,6 +376,31 @@ public final class BitChessBoard {
         }
         if (getKings(nBlack) == 0L) {
             throw new AssertionError("Inconsistency: black king mask is 0!");
+        }
+
+        // 2. Prüfen, dass jedes der 64 Mailbox-Felder exakt den Bitboards entspricht:
+        for (int sq = 0; sq < 64; sq++) {
+            long posMask = 1L << sq;
+            byte mailFig = mailbox[sq];
+
+            boolean isWhite = (colorBB[nWhite] & posMask) != 0L;
+            boolean isBlack = (colorBB[nBlack] & posMask) != 0L;
+
+            byte bbFig = FT_EMPTY;
+            if (isWhite || isBlack) {
+                byte colorCode = isWhite ? Color.WHITE.code : Color.BLACK.code;
+                for (int ft = FT_PAWN; ft < FT_ALL; ft++) {
+                    if ((pieceBB[ft] & posMask) != 0L) {
+                        bbFig = (byte) (colorCode + ft);
+                        break;
+                    }
+                }
+            }
+
+            if (mailFig != bbFig) {
+                throw new AssertionError("Mailbox desync on square " + IndexConversion.convert(sq)
+                        + ": mailbox=" + mailFig + ", bitboards=" + bbFig);
+            }
         }
     }
 
