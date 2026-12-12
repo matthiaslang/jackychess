@@ -33,6 +33,10 @@ import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluatio
 @EvalConfigurable
 public class ParameterizedEvaluation implements EvaluateFunction {
 
+    // Konservative Sicherheitsmarge in Centipawns (z. B. 400–500 cp).
+// Muss groß genug sein, damit kombinierte Boni aus Mobilität + KingSafety + PassedPawns
+// diesen Wert nicht übersteigen!
+    private static final int LAZY_MARGIN = 450;
     public static final String PAWN_CACHE_KEY = "pawnCache";
     @Getter
     private final ParameterizedMaterialEvaluation matEvaluation;
@@ -154,7 +158,7 @@ public class ParameterizedEvaluation implements EvaluateFunction {
     }
 
     @Override
-    public int eval(BoardRepresentation currBoard, int who2Move) {
+    public int eval(BoardRepresentation currBoard, int who2Move, int alpha, int beta) {
 
         if (forTuning && optimizeMode) {
             return evalForTuningOptimizedMode(currBoard, who2Move);
@@ -176,6 +180,15 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         } else {
             result.add(pstEvaluation.eval(result, currBoard));
         }
+
+        final int who2mov = (who2Move == nWhite) ? 1 : -1;
+
+        // 2. Lazy-Eval-Check: Liegt der grobe Score schon weit außerhalb [alpha, beta]?
+        final int coarseScore = result.calcCompleteScore(currBoard) * who2mov;
+        if (coarseScore - LAZY_MARGIN >= beta || coarseScore + LAZY_MARGIN <= alpha) {
+            return coarseScore;
+        }
+
         if (caching) {
             long pawnHashKey = currBoard.getPawnKingZobristHash();
             result.setPawnEntry(pawnCache.find(pawnHashKey));
@@ -198,7 +211,6 @@ public class ParameterizedEvaluation implements EvaluateFunction {
 
 //        score = matCorrection.correct(currBoard, score);
 
-        int who2mov = who2Move == nWhite ? 1 : -1;
         score = score * who2mov;
 
         if (caching) {

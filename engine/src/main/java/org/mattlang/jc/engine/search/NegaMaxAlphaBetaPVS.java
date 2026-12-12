@@ -179,7 +179,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
             // if we are too deep, we need to stop here:
             if (ply >= MAX_PLY_NEGAMAXDEPTH) {
                 final boolean areWeInCheck = searchContext.isInCheck(color);
-                return areWeInCheck ? PATT_WEIGHT : searchContext.eval(color);
+                return areWeInCheck ? PATT_WEIGHT : searchContext.eval(color, alpha, beta);
             }
 
         }
@@ -268,7 +268,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         final boolean pruneable = not_pv && !areWeInCheck;
 
         // determine a static eval, mainly for pruning decisions, but also as base for improvment decisions:
-        final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : !areWeInCheck ? getRefinedStaticEval(color, depth, tte) : hashEval;
+        final int staticEval = hashEval != NO_HASH_EVAL ? hashEval : !areWeInCheck ? getRefinedStaticEval(color, depth, tte, alpha, beta) : hashEval;
         // save that eval for improvmenent decisions, if we are in check save no hash:
         evalScore[ply] = areWeInCheck ? NO_HASH_EVAL : staticEval;
         final boolean improving = isImproving(ply);
@@ -782,7 +782,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         if (hashEval != NO_HASH_EVAL)
             eval = hashEval;
         else {
-            eval = searchContext.eval(color);
+            eval = searchContext.eval(color, alpha, beta);
             searchContext.storeTTEval(0, eval);
         }
         /* are we too deep? */
@@ -915,8 +915,8 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
         return false;
     }
 
-    private int getRefinedStaticEval(int color, int depth, TTResult tte) {
-        int staticEval = searchContext.eval(color);
+    private int getRefinedStaticEval(int color, int depth, TTResult tte, int alpha, int beta) {
+        int staticEval = searchContext.eval(color, alpha, beta);
 
         // use tt value as eval if possible
         if (canRefineEval(tte, staticEval)) {

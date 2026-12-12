@@ -6,7 +6,12 @@ import org.mattlang.jc.engine.search.SearchThreadContextCache;
 
 public interface EvaluateFunction {
 
-    int eval(BoardRepresentation currBoard, int who2Move);
+    int eval(BoardRepresentation currBoard, int who2Move, int alpha, int beta);
+
+    // Fallback-Überladung für Tests, Tuning oder Static-Eval-Aufrufe ohne Fenster:
+    default int eval(BoardRepresentation currBoard, int who2Move) {
+        return eval(currBoard, who2Move, -1_000_000_000, 1_000_000_000);
+    }
 
     /**
      * Enables the evaluation function to keep a cache on thread level for their usage.

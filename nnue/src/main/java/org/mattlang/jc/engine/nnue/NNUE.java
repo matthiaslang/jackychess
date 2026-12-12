@@ -21,7 +21,7 @@ public class NNUE implements EvaluateFunction {
     }
 
     @Override
-    public int eval(BoardRepresentation currBoard, int who2Move) {
+    public int eval(BoardRepresentation currBoard, int who2Move, int alpha, int beta) {
         return 0;
     }
 

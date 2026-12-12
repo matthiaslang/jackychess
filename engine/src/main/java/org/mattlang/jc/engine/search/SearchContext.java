@@ -201,8 +201,8 @@ public final class SearchContext {
         return preparer.iterateMoves();
     }
 
-    public int eval(int color) {
-        return evaluate.eval(board, color);
+    public int eval(int color, int alpha, int beta) {
+        return evaluate.eval(board, color, alpha, beta);
     }
 
     /**

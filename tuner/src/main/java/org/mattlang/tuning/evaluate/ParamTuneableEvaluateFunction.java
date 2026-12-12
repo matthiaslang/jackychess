@@ -34,7 +34,7 @@ public class ParamTuneableEvaluateFunction implements TuneableEvaluateFunction {
     }
 
     @Override
-    public int eval(BoardRepresentation currBoard, int who2Move) {
+    public int eval(BoardRepresentation currBoard, int who2Move, int alpha, int beta) {
         return parameterizedEvaluation.eval(currBoard, who2Move);
     }
 
