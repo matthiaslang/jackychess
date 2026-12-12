@@ -1,28 +1,31 @@
 package org.mattlang.jc.engine.evaluation.parameval;
 
-import static org.mattlang.jc.board.Color.nWhite;
-import static org.mattlang.jc.engine.TuningCache.EvalComponentName.*;
-import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluation.TuningCacheAction.RECALCED_EVAL;
-import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluation.TuningCacheAction.USED_CACHED_EVAL;
-
-import java.util.function.Consumer;
-import java.util.function.IntSupplier;
-
+import lombok.Getter;
+import lombok.Setter;
+import org.mattlang.jc.BuildConstants;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.engine.EvaluateFunction;
 import org.mattlang.jc.engine.TuningCache;
 import org.mattlang.jc.engine.evaluation.annotation.EvalConfigurable;
 import org.mattlang.jc.engine.evaluation.annotation.EvalConfigurator;
 import org.mattlang.jc.engine.search.SearchThreadContextCache;
+import org.mattlang.jc.moves.CastlingMove;
+import org.mattlang.jc.moves.MoveImpl;
 
-import lombok.Getter;
-import lombok.Setter;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+
+import static org.mattlang.jc.Constants.MAX_PLY_INDEX;
+import static org.mattlang.jc.board.Color.nWhite;
+import static org.mattlang.jc.engine.TuningCache.EvalComponentName.*;
+import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluation.TuningCacheAction.RECALCED_EVAL;
+import static org.mattlang.jc.engine.evaluation.parameval.ParameterizedEvaluation.TuningCacheAction.USED_CACHED_EVAL;
 
 /**
  * Another experimental evaluation.
  * This evaluation is parametrized as much as possible with parameters read from resource files.
  * Reason is to make different configurations during testing and optimization.
- *
+ * <p>
  * The evaluation has different components which can all be configured via resource files.
  * All parameters are bundled by a named "configuration" which can be selected via UCI (or property).
  * All parameters of a bundled configuration are inside a resource folder with the same name as the configuration.
@@ -80,6 +83,13 @@ public class ParameterizedEvaluation implements EvaluateFunction {
 
     private PawnCache pawnCache = PawnCache.EMPTY_CACHE;
 
+    private final IncrementalPst incrementalPst = new IncrementalPst();
+    private final int[] pstHistoryStack = new int[MAX_PLY_INDEX];
+
+    private final static int STACK_MASK = MAX_PLY_INDEX - 1;
+    private int pstStackTop = 0;
+    private int currentPstScore = 0;
+
     public ParameterizedEvaluation() {
         this(false);
     }
@@ -116,6 +126,10 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         complexityEvaluation = new ParameterizedComplexityEvaluation();
 
         configurator.configure(this);
+
+        if (!forTuning) {
+            incrementalPst.initFrom(this.pstEvaluation);
+        }
     }
 
     /**
@@ -151,14 +165,22 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         // do mat evaluation first to have material values used for end game rules to decide the stronger side
         result.add(matEvaluation.eval(result, currBoard));
 
-        int materialScore = result.getMgEgScore().getEgScore();
-
+        if (!forTuning) {
+            if (BuildConstants.ASSERTIONS) {
+                int fullPst = pstEvaluation.eval(result, currBoard);
+                if (currentPstScore != fullPst) {
+                    throw new AssertionError("PST desync: inc=" + currentPstScore + ", full=" + fullPst);
+                }
+            }
+            result.add(currentPstScore);
+        } else {
+            result.add(pstEvaluation.eval(result, currBoard));
+        }
         if (caching) {
             long pawnHashKey = currBoard.getPawnKingZobristHash();
             result.setPawnEntry(pawnCache.find(pawnHashKey));
         }
 
-        result.add(pstEvaluation.eval(result, currBoard));
         // do mobility rel. early as it calculates attacks which are needed by some evaluations later on:
         result.add(mobEvaluation.eval(result, currBoard));
         result.add(pawnEvaluation.eval(result, currBoard));
@@ -242,7 +264,7 @@ public class ParameterizedEvaluation implements EvaluateFunction {
     }
 
     private void withTuningCaching(TuningCache.EvalComponentName name, IntSupplier doEvalComponent,
-            Consumer<TuningCacheAction> additionalWorkWhenCached) {
+                                   Consumer<TuningCacheAction> additionalWorkWhenCached) {
         int tuneCachedVal = tuningCache.get(name);
         if (tuneCachedVal != Integer.MIN_VALUE) {
             result.add(tuneCachedVal);
@@ -261,6 +283,78 @@ public class ParameterizedEvaluation implements EvaluateFunction {
         if (pawnCache == null) {
             pawnCache = new PawnCache(13);
             cache.setCacheObject(PAWN_CACHE_KEY, pawnCache);
+        }
+    }
+
+
+    @Override
+    public void init(BoardRepresentation currBoard) {
+        if (!forTuning) {
+            pstStackTop = 0;
+            currentPstScore = incrementalPst.calcFullScore(currBoard);
+        }
+    }
+
+    @Override
+    public void doMove(BoardRepresentation board, int move) {
+        if (forTuning) {
+            return;
+        }
+
+        // 1. Alten Score für schnelles undoMove auf den Stack pushen:
+        pstHistoryStack[pstStackTop & STACK_MASK] = currentPstScore;
+        pstStackTop++;
+
+        final int from = MoveImpl.getFromIndex(move);
+        final int to = MoveImpl.getToIndex(move);
+        final byte captured = MoveImpl.getCapturedFigure(move);
+
+        switch (MoveImpl.getBasicType(move)) {
+            case MoveImpl.NORMAL_MOVE: {
+                byte fig = board.getFigureCode(from);
+                currentPstScore += incrementalPst.getDelta(to, fig) - incrementalPst.getDelta(from, fig);
+                if (captured != 0) {
+                    currentPstScore -= incrementalPst.getDelta(to, captured);
+                }
+                break;
+            }
+            case MoveImpl.PROMOTION_MOVE: {
+                byte pawn = board.getFigureCode(from);
+                byte promoted = MoveImpl.getPromotedFigureByte(move);
+                currentPstScore += incrementalPst.getDelta(to, promoted) - incrementalPst.getDelta(from, pawn);
+                if (captured != 0) {
+                    currentPstScore -= incrementalPst.getDelta(to, captured);
+                }
+                break;
+            }
+            case MoveImpl.ENPASSANT_MOVE: {
+                byte pawn = board.getFigureCode(from);
+                // Ziel-Feld des geschlagenen Bauern liegt auf der Reihe von 'from' und der Linie von 'to':
+                int epCaptureSq = (from & ~7) | (to & 7);
+                currentPstScore += incrementalPst.getDelta(to, pawn)
+                        - incrementalPst.getDelta(from, pawn)
+                        - incrementalPst.getDelta(epCaptureSq, captured);
+                break;
+            }
+            case MoveImpl.CASTLING_MOVE: {
+                // Funktioniert universell für Standard-Schach UND Chess960:
+                CastlingMove cm = board.getBoardCastlings().getCastlingMove(MoveImpl.getType(move));
+                byte king = board.getFigureCode(cm.getKingFrom());
+                byte rook = board.getFigureCode(cm.getRookFrom());
+                currentPstScore += incrementalPst.getDelta(cm.getKingTo(), king)
+                        - incrementalPst.getDelta(cm.getKingFrom(), king)
+                        + incrementalPst.getDelta(cm.getRookTo(), rook)
+                        - incrementalPst.getDelta(cm.getRookFrom(), rook);
+                break;
+            }
+        }
+    }
+
+    @Override
+    public void undoMove(BoardRepresentation board, int move) {
+        if (!forTuning) {
+            pstStackTop--;
+            currentPstScore = pstHistoryStack[pstStackTop & STACK_MASK];
         }
     }
 
