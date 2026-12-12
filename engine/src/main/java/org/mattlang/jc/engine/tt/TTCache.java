@@ -197,7 +197,7 @@ public final class TTCache {
                     }
                     // at least save an eval if we have one:
                     if (flag == ONLY_EVAL) {
-                        keys[replaceIndex] = createKeyContent(key, eval) ^ currentValue;
+                        keys[i] = createKeyContent(key, eval) ^ currentValue;
                     }
                     return;
                 }
