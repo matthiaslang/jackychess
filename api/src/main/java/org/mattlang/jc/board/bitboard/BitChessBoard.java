@@ -221,38 +221,8 @@ public final class BitChessBoard {
         return mailbox[i & 63];
     }
 
-    public byte getOld(int i) {
-        long posMask = 1L << i;
-        byte colorOffset;
-        if ((colorBB[nWhite] & posMask) != 0) {
-            colorOffset = Color.WHITE.code;
-        } else if ((colorBB[nBlack] & posMask) != 0) {
-            colorOffset = BLACK.code;
-        } else {
-            return FigureConstants.FT_EMPTY;
-        }
-
-        for (int figType = FT_PAWN; figType < FT_ALL; figType++) {
-            if ((pieceBB[figType] & posMask) != 0) {
-                return (byte) (colorOffset + figType);
-            }
-        }
-        throw new IllegalStateException("no valid bit mask code existing on pos " + IndexConversion.convert(i));
-    }
-
     public byte getFigType(int i) {
         return (byte) (mailbox[i & 63] & MASK_OUT_COLOR);
-    }
-
-    public byte getFigTypeOld(int i) {
-        long posMask = 1L << i;
-
-        for (int figType = FT_PAWN; figType < FT_ALL; figType++) {
-            if ((pieceBB[figType] & posMask) != 0) {
-                return (byte) (figType);
-            }
-        }
-        return FigureConstants.FT_EMPTY;
     }
 
     @Override
@@ -332,8 +302,7 @@ public final class BitChessBoard {
     }
 
     public boolean isFigureType(int pos, byte figureType) {
-        long posMask = 1L << pos;
-        return (pieceBB[figureType] & posMask) != 0;
+        return getFigType(pos) == figureType;
     }
 
     public boolean isEmpty(int pos) {
@@ -488,5 +457,6 @@ public final class BitChessBoard {
     public void clearPosition() {
         Arrays.fill(colorBB, 0L);
         Arrays.fill(pieceBB, 0L);
+        Arrays.fill(mailbox, (byte)0);
     }
 }

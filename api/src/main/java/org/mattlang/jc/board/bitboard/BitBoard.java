@@ -626,7 +626,7 @@ public final class BitBoard implements BoardRepresentation {
         }
 
         byte figureType = MoveImpl.getFigureType(aMove);
-        if (!board.isFigureType(from, figureType)) {
+        if (board.getFigType(from)!= figureType) {
             return false;
         }
 
@@ -740,15 +740,6 @@ public final class BitBoard implements BoardRepresentation {
      * @param move
      * @return
      */
-    private int getEnPassantCapturePos(Move move) {
-        if (move.getFromIndex() < move.getToIndex()) {
-            // white en passant:
-            return move.getToIndex() - 8;
-        } else {
-            return move.getToIndex() + 8;
-        }
-    }
-
     private int getEnPassantCapturePos(int move) {
         if (MoveImpl.getFromIndex(move) < MoveImpl.getToIndex(move)) {
             // white en passant:
