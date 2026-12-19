@@ -2,10 +2,7 @@ package org.mattlang.jc.engine.search;
 
 import lombok.Getter;
 import lombok.Setter;
-import org.mattlang.jc.BuildConstants;
-import org.mattlang.jc.ConfigValues;
-import org.mattlang.jc.ConfigurationListener;
-import org.mattlang.jc.UciConfigParam;
+import org.mattlang.jc.*;
 import org.mattlang.jc.board.*;
 import org.mattlang.jc.engine.MoveCursor;
 import org.mattlang.jc.engine.MoveList;
@@ -131,7 +128,7 @@ public final class NegaMaxAlphaBetaPVS implements ConfigurationListener {
 
 
     static {
-        ConfigValues.getConfigValues().registerConfigurableClass(NegaMaxAlphaBetaPVS.class);
+        DebugOptions.registerConfigurableClass(NegaMaxAlphaBetaPVS.class);
     }
 
     public NegaMaxAlphaBetaPVS() {

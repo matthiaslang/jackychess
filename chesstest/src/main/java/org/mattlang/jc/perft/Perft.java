@@ -137,6 +137,7 @@ public class Perft {
     public void perftInitialPosition() {
         BoardRepresentation board = new BitBoard();
         board.setStartPosition();
+        if (visitor!=null) visitor.init(board);
         assertPerft(board, WHITE, 1, 20, 0, 0, 0, 0);
 
         assertPerft(board, WHITE, 2, 400, 0, 0, 0, 0);
@@ -155,7 +156,7 @@ public class Perft {
         BitBoard board = new BitBoard();
         board.setFenPosition("position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 0");
         System.out.println(board.toUniCodeStr());
-
+        if (visitor!=null) visitor.init(board);
         assertPerft(board, WHITE, 1, 48, 8, 0, 2, 0);
 
         assertPerft(board, WHITE, 2, 2039, 351, 1, 91, 0);
@@ -173,7 +174,7 @@ public class Perft {
         BitBoard board = new BitBoard();
         board.setFenPosition("position fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 0");
         System.out.println(board.toUniCodeStr());
-
+        if (visitor!=null) visitor.init(board);
         assertPerft(board, WHITE, 1, 14, 1, 0, 0, 0);
 
         assertPerft(board, WHITE, 2, 191, 14, 0, 0, 0);
@@ -194,7 +195,7 @@ public class Perft {
         BitBoard board = new BitBoard();
         board.setFenPosition("position fen r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
         System.out.println(board.toUniCodeStr());
-
+        if (visitor!=null) visitor.init(board);
         assertPerft(board, WHITE, 1, 6, 0, 0, 0, 0);
 
         assertPerft(board, WHITE, 2, 264, 87, 0, 6, 48);

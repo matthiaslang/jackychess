@@ -1,7 +1,7 @@
 package org.mattlang.jc.engine.sorting;
 
 import lombok.Getter;
-import org.mattlang.jc.ConfigValues;
+import org.mattlang.jc.DebugOptions;
 import org.mattlang.jc.UciConfigParam;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.engine.MoveList;
@@ -72,7 +72,7 @@ public final class OrderCalculator {
     private static int heuristicAugment = 1;
 
     static {
-        ConfigValues.getConfigValues().registerConfigurableClass(OrderCalculator.class);
+        DebugOptions.registerConfigurableClass(OrderCalculator.class);
     }
 
     public OrderCalculator(SearchThreadContext stc) {

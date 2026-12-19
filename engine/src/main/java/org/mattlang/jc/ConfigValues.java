@@ -18,37 +18,17 @@ public class ConfigValues {
 
     private static ConfigValues configValues = new ConfigValues();
 
-    /**
-     * contains input of all uci options as raw string values. useful for internally used
-     * options used during development or for tuning.
-     */
-    private HashMap<String, String> rawOptions = new HashMap<>();
-
     private ConfigValues() {
     }
 
 
-    private HashSet<ConfigurationListener> configurableListeningObjects = new HashSet<>();
-    private HashSet<Class<?>> staticConfigurableClasses = new HashSet<>();
-
-    public void registerConfigurableListeningObject(ConfigurationListener o) {
-        configurableListeningObjects.add(o);
-    }
-
-    public void registerConfigurableClass(Class<?> clazz) {
-        staticConfigurableClasses.add(clazz);
-    }
 
     public static final ConfigValues getConfigValues() {
         return configValues;
     }
 
     public static void resetConfigValues() {
-        HashSet<ConfigurationListener> registeredObjects = configValues.configurableListeningObjects;
-        HashSet<Class<?>> registeredClasses = configValues.staticConfigurableClasses;
         configValues = new ConfigValues();
-        configValues.configurableListeningObjects = registeredObjects;
-        configValues.staticConfigurableClasses = registeredClasses;
     }
 
     @Getter
@@ -106,62 +86,5 @@ public class ConfigValues {
     public final UCIGroup search = allOptions.createInternalGroup("Search", "Parameter that influence search.");
 
 
-    public void addRawOptionVal(String option, String value) {
-        rawOptions.put(option, value);
 
-        for (ConfigurationListener configurableListeningObject : configurableListeningObjects) {
-            configureOptions(configurableListeningObject);
-            configurableListeningObject.configChanged();
-        }
-
-        for (Class<?> clazz : staticConfigurableClasses) {
-            configureStaticOptions(clazz);
-        }
-    }
-
-    private void configureStaticOptions(Class<?> clazz) {
-        for (Field declaredField : clazz.getDeclaredFields()) {
-            if (!Modifier.isStatic(declaredField.getModifiers())) {
-                continue;
-            }
-            UciConfigParam uciConfigParam = declaredField.getAnnotation(UciConfigParam.class);
-            if (uciConfigParam != null) {
-                setConfiguredValue(null, declaredField);
-            }
-        }
-    }
-
-    private void configureOptions(Object object) {
-        for (Field declaredField : object.getClass().getDeclaredFields()) {
-            UciConfigParam uciConfigParam = declaredField.getAnnotation(UciConfigParam.class);
-            if (uciConfigParam != null) {
-                setConfiguredValue(object, declaredField);
-            }
-        }
-    }
-
-    private void setConfiguredValue(Object object, Field declaredField) {
-        String optionsVal = rawOptions.get(declaredField.getName());
-        if (optionsVal != null) {
-            boolean isStatic = Modifier.isStatic(declaredField.getModifiers());
-            Object target = isStatic ? null : object;
-            if (declaredField.getType() == String.class) {
-                setFieldValue(target, declaredField, optionsVal);
-            } else if (declaredField.getType() == Integer.class || declaredField.getType() == int.class) {
-                int converted = Integer.parseInt(optionsVal);
-                setFieldValue(target, declaredField, converted);
-            } else {
-                throw new IllegalStateException("not supported type for conf params!" + declaredField.getType().getSimpleName());
-            }
-        }
-    }
-
-    private static void setFieldValue(Object eval, Field declaredField, Object intVal) {
-        try {
-            declaredField.setAccessible(true);
-            declaredField.set(eval, intVal);
-        } catch (IllegalAccessException e) {
-            throw new RuntimeException(e);
-        }
-    }
 }

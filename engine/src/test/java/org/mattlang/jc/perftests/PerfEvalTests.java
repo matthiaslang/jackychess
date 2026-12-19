@@ -8,9 +8,9 @@ import org.junit.jupiter.api.Test;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.board.Color;
 import org.mattlang.jc.board.bitboard.BitBoard;
-import org.mattlang.jc.engine.Configurator;
 import org.mattlang.jc.engine.EvaluateFunction;
 import org.mattlang.jc.engine.MoveCursor;
+import org.mattlang.jc.engine.search.SearchThreadContexts;
 import org.mattlang.jc.perft.Perft;
 import org.mattlang.jc.perft.PerftConsumer;
 
@@ -22,7 +22,7 @@ import org.mattlang.jc.perft.PerftConsumer;
 @Disabled
 public class PerfEvalTests {
 
-    private final EvaluateFunction evaluation = Configurator.createConfiguredEvaluateFunction();
+    private final EvaluateFunction evaluation = SearchThreadContexts.CONTEXTS.getContext(0).getEvaluate();
 
     private boolean debug = false;
     private PerftConsumer perftEvaluator = new PerftConsumer() {
@@ -30,6 +30,11 @@ public class PerfEvalTests {
         @Override
         public void accept(BoardRepresentation board, Color color, int depth, MoveCursor cursor) {
             evaluation.eval(board, color.ordinal());
+        }
+
+        @Override
+        public void init(BoardRepresentation board) {
+            evaluation.init(board);
         }
     };
 

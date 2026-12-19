@@ -31,45 +31,41 @@ public class ConfigValuesTest {
 
     @BeforeEach
     public void setUp() {
-        ConfigValues.resetConfigValues();
         TestConfigurableClass.resetToDefaults();
     }
 
     @Test
     public void testRegisterConfigurableListening_staticIntField() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(100);
 
-        configValues.addRawOptionVal("staticIntField", "42");
+        DebugOptions.addRawOptionVal("staticIntField", "42");
 
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(42);
     }
 
     @Test
     public void testRegisterConfigurableListening_staticStringField() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
         assertThat(TestConfigurableClass.staticStringField).isEqualTo("default");
 
-        configValues.addRawOptionVal("staticStringField", "updatedValue");
+        DebugOptions.addRawOptionVal("staticStringField", "updatedValue");
 
         assertThat(TestConfigurableClass.staticStringField).isEqualTo("updatedValue");
     }
 
     @Test
     public void testRegisterConfigurableListening_nonStaticFieldsIgnored() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
         TestConfigurableClass instance = new TestConfigurableClass();
         assertThat(instance.instanceIntField).isEqualTo(200);
         assertThat(instance.instanceStringField).isEqualTo("instanceDefault");
 
-        configValues.addRawOptionVal("instanceIntField", "999");
-        configValues.addRawOptionVal("instanceStringField", "shouldNotChange");
+        DebugOptions.addRawOptionVal("instanceIntField", "999");
+        DebugOptions.addRawOptionVal("instanceStringField", "shouldNotChange");
 
         // Instance fields should NOT be changed by static configuration
         assertThat(instance.instanceIntField).isEqualTo(200);
@@ -78,11 +74,10 @@ public class ConfigValuesTest {
 
     @Test
     public void testRegisterConfigurableListening_multipleFields() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
-        configValues.addRawOptionVal("staticIntField", "55");
-        configValues.addRawOptionVal("staticStringField", "multi");
+        DebugOptions.addRawOptionVal("staticIntField", "55");
+        DebugOptions.addRawOptionVal("staticStringField", "multi");
 
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(55);
         assertThat(TestConfigurableClass.staticStringField).isEqualTo("multi");
@@ -90,10 +85,9 @@ public class ConfigValuesTest {
 
     @Test
     public void testRegisterConfigurableListening_unknownOptionIgnored() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
-        configValues.addRawOptionVal("nonExistentField", "someValue");
+        DebugOptions.addRawOptionVal("nonExistentField", "someValue");
 
         // Fields should remain at defaults since no matching field exists
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(100);
@@ -102,35 +96,18 @@ public class ConfigValuesTest {
 
     @Test
     public void testResetConfigValues_preservesRegisteredClasses() {
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(TestConfigurableClass.class);
+        DebugOptions.registerConfigurableClass(TestConfigurableClass.class);
 
-        configValues.addRawOptionVal("staticIntField", "77");
+        DebugOptions.addRawOptionVal("staticIntField", "77");
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(77);
 
         // Reset config values and reset static field to default
         TestConfigurableClass.resetToDefaults();
-        ConfigValues.resetConfigValues();
 
         // After reset, the registered class should still be configured
-        ConfigValues.getConfigValues().addRawOptionVal("staticIntField", "88");
+        DebugOptions.addRawOptionVal("staticIntField", "88");
 
         assertThat(TestConfigurableClass.staticIntField).isEqualTo(88);
     }
 
-    @Test
-    public void testRegisterConfigurableListening_withNegaMaxAlphaBetaPVS() throws Exception {
-        // NegaMaxAlphaBetaPVS registers itself in a static block on the original singleton.
-        // After resetConfigValues in setUp, we need to re-register it on the new instance.
-        ConfigValues configValues = ConfigValues.getConfigValues();
-        configValues.registerConfigurableClass(org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.class);
-
-        // Set a static int field from NegaMaxAlphaBetaPVS
-        configValues.addRawOptionVal("lmrFactor", "5");
-
-        // Verify via reflection since the field is private
-        java.lang.reflect.Field field = org.mattlang.jc.engine.search.NegaMaxAlphaBetaPVS.class.getDeclaredField("lmrFactor");
-        field.setAccessible(true);
-        assertThat(field.getInt(null)).isEqualTo(5);
-    }
 }

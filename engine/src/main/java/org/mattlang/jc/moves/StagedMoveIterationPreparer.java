@@ -1,9 +1,6 @@
 package org.mattlang.jc.moves;
 
-import org.mattlang.jc.BuildConstants;
-import org.mattlang.jc.ConfigValues;
-import org.mattlang.jc.ConfigurationListener;
-import org.mattlang.jc.UciConfigParam;
+import org.mattlang.jc.*;
 import org.mattlang.jc.board.BoardRepresentation;
 import org.mattlang.jc.engine.MoveList;
 import org.mattlang.jc.engine.search.SearchThreadContext;
@@ -98,7 +95,7 @@ public final class StagedMoveIterationPreparer implements MoveIterator, Configur
         this.engineMoveList = requireNonNull(engineMoveList);
         pickerCapt = new DualMovePicker(engineMoveList, ply, 1);
         pickerQuiet = new DualMovePicker(engineMoveList, ply, 2);
-        ConfigValues.getConfigValues().registerConfigurableListeningObject(this);
+        DebugOptions.registerConfigurableListeningObject(this);
     }
 
     public void prepare(SearchThreadContext stc, GenMode mode, BoardRepresentation board, int color,
