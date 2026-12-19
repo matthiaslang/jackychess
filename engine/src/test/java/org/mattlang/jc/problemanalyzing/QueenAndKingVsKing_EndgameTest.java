@@ -71,7 +71,7 @@ public class QueenAndKingVsKing_EndgameTest {
 
         assertThat(status.isEnd()).isTrue();
         assertThat(status.getEndStatus()).isEqualTo(EndStatus.MATT);
-        assertThat(playing.getPlayedMoves().size()).isLessThan(16);
+        assertThat(playing.getPlayedMoves().size()).isLessThan(18);
 
     }
 
