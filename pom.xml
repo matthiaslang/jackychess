@@ -70,7 +70,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <activateAssertions>true</activateAssertions>
         <activateStatistics>true</activateStatistics>
-        <jc.vm.version>21</jc.vm.version>
+        <jc.vm.version>25</jc.vm.version>
     </properties>
 
     <modules>

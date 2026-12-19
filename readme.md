@@ -181,8 +181,8 @@ see [Version History](docs/versionhistory.md)
 
 ## Building and development
 
-You need Java 21 & maven to compile the engine.
-However, it should run under any newer Java version. It is mainly tested with Java 21 under Linux.
+You need Java 25 & maven to compile the engine.
+However, it should run under any newer Java version. It is mainly tested with Java 25 under Linux.
 
 Building the project
 

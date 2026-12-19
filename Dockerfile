@@ -1,5 +1,5 @@
 # docker file to reproduce/test build under new linux systems with latest java versions
-FROM maven:3.9.9-eclipse-temurin-21
+FROM maven:3.9.9-eclipse-temurin-25
 
 #ENV DEBIAN_FRONTEND noninteractive
 ENV TZ=Europe/Berlin
