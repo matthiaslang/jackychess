@@ -21,7 +21,7 @@ CLASSICMODULE=jcClassic
 NNUEMODULE=jcNNUE
 
 
-LOCALARENAFOLDER=../releases/
+LOCALARENAFOLDER=../versions/
 LOCALTESTPROJFOLDER=../jackyChessDockerTesting
 ENGINESFILE=${LOCALTESTPROJFOLDER}/scripts/engines.json
 VERSIONLOGFILE=${LOCALTESTPROJFOLDER}/versionlog.md
@@ -168,27 +168,10 @@ git --work-tree $LOCALTESTPROJFOLDER/ --git-dir $LOCALTESTPROJFOLDER/.git commit
 #git --work-tree $LOCALTESTPROJFOLDER/ --git-dir $LOCALTESTPROJFOLDER/.git add  jackychess/$TUNERJARFILE
 
 
+BASHFILE=jc-${MVNVERSION}.sh
+cat << EOF > ${LOCALARENAFOLDER}/${BASHFILE}
+#!/bin/bash
+java -Djacky.logging.activate=true -Djacky.logging.level=FINE -jar $JARFILE
+EOF
+chmod +x  ${LOCALARENAFOLDER}/${BASHFILE}
 
-#echo "creating shredder engine file"
-## create shredder eng file definition for my local system
-#  cat << EOF > ${SHREDDERENGFILE}
-#[ENGINE]
-#Name=jackychess${MVNVERSION}
-#Author=Matthias Lang
-#Filename=C:\Users\MLang\.jdks\temurin-21.0.5\bin\java.exe
-#Parameter=-jar C:\projekte\cygwin_home\mla\jackyChessDockerTesting\jackychess\\${JARFILE}
-#
-#EOF
-#  cat << EOF > ${SHREDDERENGFILENNUE}
-#[ENGINE]
-#Name=jackychessnnue${MVNVERSION}
-#Author=Matthias Lang
-#Filename=C:\Users\MLang\.jdks\temurin-21.0.5\bin\java.exe
-#Parameter=--add-modules jdk.incubator.vector -jar C:\projekte\cygwin_home\mla\jackyChessDockerTesting\jackychess\\${JARFILENNUE}
-#
-#EOF
-#
-#
-#echo "copying shredder engine file"
-#cp ${SHREDDERENGFILE} /mnt/c/users/mlang/AppData/Local/ShredderChess/GUI13/Engines
-#cp ${SHREDDERENGFILENNUE} /mnt/c/users/mlang/AppData/Local/ShredderChess/GUI13/Engines
