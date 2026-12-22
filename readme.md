@@ -43,10 +43,16 @@ I got a lot of inspiration from other resources in the web, mainly
            
 ## Usage
 
-You need a Java JRE Environment installed on your computer. At least Java 21 is required, any newer Java Environment should work.
+You need a Java JRE Environment installed on your computer. At least Java 25 is required, any newer Java Environment should work.
 
 Since this is only a UCI engine you need an UCI compatible chess gui to register the engine for usage. The chess engine should work fine with any UCI chess gui.
-It was mainly tested with [Arena](http://www.playwitharena.de/), with [Shredder 13](https://www.shredderchess.com/) and with [cutechess](https://github.com/cutechess/cutechess)
+It was mainly tested with the following UCI Uis:
+
+- [Hiarcs Chess Explorer Pro](https://www.hiarcs.com)
+- [Arena](http://www.playwitharena.de/)
+- [Shredder 13, Windows Version](https://www.shredderchess.com/) 
+- [cutechess](https://github.com/cutechess/cutechess)
+
 and works fine with these clients. However - any UCI compliant UI should work.
 
 Simply add the engine to your preferred UCI Gui Client, and then you should be ready to use it. Most clients should be fine
@@ -83,6 +89,12 @@ You can configure the engine under Cute Chess via the user interface. Create a n
 - Protocol: UCI
 
 
+Many clients are not able to start java engines directly and need a small wrapper script which can then be selected as engine.
+
+A wrapper bash script would e.g. look like this
+
+    #!/bin/bash
+    java -Djacky.logging.activate=true -Djacky.logging.level=INFO -jar jackychess-26.12.jar
 
 
 
@@ -108,7 +120,8 @@ Here is a quick overview of my estimated rating and the results from the CCRL te
 
 | Version | Estimated Rating | Estimated Rating 4 Threads vs. 1 Thread | CCRL Blitz | 40/15 | 40/2 FRC |
 |---------|------------------|-----------------------------------------|------------|-------|----------|
-| 25.12   | 2940             | +150 Elo                                |            |       |          |
+| 25.12   | 2960             |                                |            |       |          |
+| 25.12   | 2940             | +150 Elo                                | 2932           | 2914      |          |
 | 25.04   | 2890             | +150 Elo                                | 2860       | 2848  |          |
 | 24.06   | 2840             |                                         | 2794       | 2847  |          |
 | 24.04   | 2800             |                                         | 2792       | 2781  | 2764     |
