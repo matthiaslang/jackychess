@@ -42,6 +42,19 @@ uci engine about
 option name UCI_EngineAbout type string default JackyChess by Matthias Lang, see https://github.com/matthiaslang/jackychess
 ```
 
+### Option Ponder
+
+ponder mode
+
+- default value: false
+
+
+#### Declaration
+
+```
+option name Ponder type check default false
+```
+
 ## Caching
 
 Parameter for caching of information during search.
@@ -51,47 +64,32 @@ Parameter for caching of information during search.
 TT Hash Size in MB
 
 - min: 1
-- max: 2048
+- max: 32768
 - default: 128
 
 
 #### Declaration
 
 ```
-option name Hash type spin default 128 min 1 max 2048
+option name Hash type spin default 128 min 1 max 32768
 ```
 
 ## Limits
 
 Parameter which limit the search or search time in some way.
 
-### Option quiescence
-
-the maximum search depth in quiescence
-
-- min: 0
-- max: 63
-- default: 63
-
-
-#### Declaration
-
-```
-option name quiescence type spin default 63 min 0 max 63
-```
-
 ### Option Threads
 
 the maximum search threads to use for search
 
 - min: 1
-- max: 8
+- max: 128
 - default: 1
 
 
 #### Declaration
 
 ```
-option name Threads type spin default 1 min 1 max 8
+option name Threads type spin default 1 min 1 max 128
 ```
 

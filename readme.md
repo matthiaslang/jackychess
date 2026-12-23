@@ -43,6 +43,11 @@ I got a lot of inspiration from other resources in the web, mainly
            
 ## Usage
 
+### Requirements
+
+- Java 25
+- UCI Chess Program
+
 You need a Java JRE Environment installed on your computer. At least Java 25 is required, any newer Java Environment should work.
 
 Since this is only a UCI engine you need an UCI compatible chess gui to register the engine for usage. The chess engine should work fine with any UCI chess gui.
@@ -53,7 +58,7 @@ It was mainly tested with the following UCI Uis:
 - [Shredder 13, Windows Version](https://www.shredderchess.com/) 
 - [cutechess](https://github.com/cutechess/cutechess)
 
-and works fine with these clients. However - any UCI compliant UI should work.
+ However - any UCI compliant UI should work.
 
 Simply add the engine to your preferred UCI Gui Client, and then you should be ready to use it. Most clients should be fine
 to select the jar file directly. Some other clients may need special configuration. Please refer to the user manual of your chess gui.
@@ -67,7 +72,7 @@ as java application itself and knows how to deal with it.
 
 ### Shredder
 
-Its not possible to install a java uci engine in Shredder directly via the user interface. You need to manually
+It is not possible to install a java uci engine in Shredder directly via the user interface. You need to manually
 create a new *.eng file under c:\<your user>\AppData\Local\ShredderChess\GUI13\Engines folder or copy one of the existing.
 
 Example *.eng file:
@@ -88,6 +93,7 @@ You can configure the engine under Cute Chess via the user interface. Create a n
 - Working Directory: the directory where the jar file is saved
 - Protocol: UCI
 
+### other clients
 
 Many clients are not able to start java engines directly and need a small wrapper script which can then be selected as engine.
 
@@ -100,7 +106,7 @@ A wrapper bash script would e.g. look like this
 
 ## UCI Parameter
 
-The engine has some UCI parameter which can be set either by the user interface or via configuration. Usually all 
+The engine has UCI parameter which can be set either by the user interface or via configuration. Usually all 
 chess guis have the option to set these parameters via the user interface.
 
 Find more information under [UCI Parameter](docs/uciparameter.md)
@@ -120,7 +126,7 @@ Here is a quick overview of my estimated rating and the results from the CCRL te
 
 | Version | Estimated Rating | Estimated Rating 4 Threads vs. 1 Thread | CCRL Blitz | 40/15 | 40/2 FRC |
 |---------|------------------|-----------------------------------------|------------|-------|----------|
-| 25.12   | 2960             |                                |            |       |          |
+| 26.12   | 2960             |                                |            |       |          |
 | 25.12   | 2940             | +150 Elo                                | 2932           | 2914      |          |
 | 25.04   | 2890             | +150 Elo                                | 2860       | 2848  |          |
 | 24.06   | 2840             |                                         | 2794       | 2847  |          |
@@ -175,15 +181,6 @@ The chess engine uses following technics/algorithms
 - quiescence search with pruning, e.g. delta cut off, futility pruning and move count based pruning
 - multithreading with Lazy SMP
 
-
-
-
-## Internal Parameters
-
-The engine has several parameters which are mainly for developing and testing purpose and should not be changed
-by a regular user.
-
-[Parameter Documentation](docs/internalparameter.md)
 
 
 
